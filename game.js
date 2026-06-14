@@ -108,6 +108,10 @@ function addFame(current, gain) {
 function bumpStat(stats, k, delta, hk){
   if(stats[k]===undefined) return;
   delta = Number(delta||0);
+  // 隱藏數值：單次變化上限 ±50（防 AI 一次性大扣/大加把超凡拉回幾近於無）
+  if(!isMoneyStat(k) && !CURRENCY_STATS.has(k) && !isFameStat(k)){
+    delta = clamp(delta, -50, 50);
+  }
   if(isMoneyStat(k) || CURRENCY_STATS.has(k)){ stats[k]=Math.max(0, stats[k]+delta); return; } // 無上限
   if(isFameStat(k)){ stats[k]=Math.max(0, delta>0 ? addFame(stats[k],delta) : stats[k]+delta); return; } // 邊際遞減、無上限
   let v = stats[k]+delta;
@@ -850,6 +854,7 @@ ${gs.age===0?'【特別說明】角色剛出生，這是人生的起點。daily 
 重要規則：
 - 平凡是常態，飛黃騰達是難得的例外。一個普通人要變有錢、出人頭地非常困難，需要長期積累、正確抉擇加上一點運氣，單一選擇「絕不可」讓人一步登天暴富。多數章節就是平實的人生推進。
 - 家庭關係、出身好壞是「機率事件」而非預設：大多數角色擁有普通和睦的家庭。只有在少數情況才安排家庭不睦、原生家庭問題，不要每一世都把主角寫成出身悲慘或家庭破碎。
+- 【絕對不可重設/大扣隱藏數值】：上一章結尾的隱藏數值（健康/運氣/智慧/心性/悟性/道心/靈力 等）會完整帶入下一章。本章的 daily/major 只能在「該章節實際發生的事」之上做小幅調整（-5~+5），「絕對不要」為了所謂「平衡」把上一章剛被拉高的數值大幅扣回或歸零。即使描寫了挫折、跌落、失敗，當章 effects 也不可把任何隱藏數值一次性扣超過 15。請用「事件自然演變」而非「數值重設」來推動劇情。
 - 【成敗由遊戲擲骰決定，不是你】：凡是「成敗未定」的選項——創業、投資、考試、打官司、比武、表白、賭一把、與人對抗——請標 "gamble":true，並用 "key" 指出主導成敗的隱藏數值（例如創業用"財商"或"智慧"、打官司用"謀略"、比武用"武藝"）。你「不要自己假定成功」，outcome 只寫「嘗試去做」的中性描述即可，真正結果（大成功/小成功/失敗/慘敗）由遊戲擲骰後再請你描寫。
 - 風險選項（risky=true）：代表「可能危及生命或身體」的冒險（飆車、極限運動、涉險、鋌而走險、火拼）。加 "danger"（"low"/"mid"/"high"）。慘敗時遊戲會依危險度判定是否橫死/重傷。
 - 結怨選項（makesEnemy=true）：若某選項會得罪危險人物（黑道、權貴、仇家），標 makesEnemy 並用 "enemyNote" 簡述結了什麼仇。這會累積「威脅值」，日後可能招致報復橫死（由遊戲判定）。
