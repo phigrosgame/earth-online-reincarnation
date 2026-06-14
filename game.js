@@ -144,7 +144,7 @@ const TRAITS = [
   {id:'tall_strong', name:'體格健壯', emoji:'💪', rarity:'N', desc:'身體底子好，體魄/武藝/根骨略升。', passive:{體魄:8,武藝:6,根骨:6}},
   {id:'charming', name:'討喜', emoji:'😊', rarity:'N', desc:'親和力略升，更容易遇貴人。', passive:{人脈:6,民心:6,信徒:0}},
   // ── R（12）──
-  {id:'lucky', name:'幸運體質', emoji:'🍀', rarity:'R', desc:'運氣顯著提升，好結果機率增加，偶有意外之喜。', passive:{運氣:18}, trigger:'此人運氣極佳，偶爾應安排意外的好運（撿到機會、貴人相助）。'},
+  {id:'lucky', name:'幸運體質', emoji:'🍀', rarity:'R', desc:'運氣顯著提升，好結果機率增加，偶有意外之喜。', passive:{運氣:18}, type:'ability', trigger:'此人運氣極佳，偶爾應安排意外的好運（撿到機會、貴人相助）。'},
   {id:'iron_will', name:'鋼鐵意志', emoji:'🔥', rarity:'R', desc:'心性大增，重大打擊也壓得住。', passive:{心性:18,道心:18,忠義:10}},
   {id:'quick_mind', name:'機敏', emoji:'⚡', rarity:'R', desc:'智慧/謀略提升，危機中反應快。', passive:{智慧:14,謀略:14,悟性:10,城府:10}},
   {id:'strong_root', name:'天生神力', emoji:'💪', rarity:'R', desc:'體魄/武藝/根骨提升。', passive:{體魄:16,武藝:16,根骨:16}},
@@ -157,40 +157,40 @@ const TRAITS = [
   {id:'meditation', name:'禪定', emoji:'🧘', rarity:'R', desc:'心如止水，悟性/道心/心性提升。', passive:{悟性:14,道心:14,心性:14}},
   {id:'face_reader', name:'察言觀色', emoji:'👁️', rarity:'R', desc:'看人精準，城府/智慧/人脈提升。', passive:{城府:14,智慧:10,人脈:10}},
   // ── SR（12）──
-  {id:'rich_born', name:'富貴命', emoji:'💰', rarity:'SR', desc:'財運亨通，賺錢機會多。', passive:{運氣:12,財商:14}, trigger:'此人財運亨通，賺錢機會應比常人多，但也易招人覬覦。'},
-  {id:'noble_blood', name:'貴人緣', emoji:'🎩', rarity:'SR', desc:'人脈/權位提升，常遇提攜。', passive:{人脈:20,權位:15,權柄:15,聲望:10}, trigger:'此人總能遇到願意提攜他的貴人。'},
-  {id:'genius', name:'天縱奇才', emoji:'🧠', rarity:'SR', desc:'智慧/悟性大幅提升，學什麼都快。', passive:{智慧:22,悟性:22,謀略:18,道行:18}, trigger:'此人天賦異稟，學習與頓悟遠超常人。'},
-  {id:'tough_fate', name:'大難不死', emoji:'🛡️', rarity:'SR', desc:'健康下限托底，瀕死有機會挺過。', passive:{健康:10,壽元:15}, trigger:'此人命硬，瀕死的危機往往能死裡逃生。'},
-  {id:'midas_touch', name:'點石成金', emoji:'✨', rarity:'SR', desc:'財商/運氣/權位/信徒皆升，做什麼都賺。', passive:{財商:22,運氣:12,權位:10,信徒:0}, trigger:'此人投資眼光極準，常有神來一筆的獲利；亦善於以錢滾錢。'},
-  {id:'silver_hand', name:'翻雲覆雨（兵）', emoji:'⚔️', rarity:'SR', desc:'武藝/謀略/權柄並強，兵家大將之才。', passive:{武藝:22,謀略:18,權柄:14,膽識:10}, trigger:'此人善於用兵，戰場上算無遺策，常以少勝多。'},
-  {id:'wise_old', name:'大智慧者', emoji:'🦉', rarity:'SR', desc:'智慧/道行/悟性/因果皆升，近乎覺者。', passive:{智慧:22,道行:22,悟性:20,因果:14}, trigger:'此人看穿世事本質，常有驚人之語讓人恍然大悟。'},
-  {id:'ruler_breath', name:'王者氣息', emoji:'🦁', rarity:'SR', desc:'權柄/聲望/人心/信徒/民心皆強，領袖風範。', passive:{權柄:18,聲望:18,民心:14,信徒:14}, trigger:'此人走到哪裡都有人追隨，自帶領袖光環，讓人願意聽命。'},
-  {id:'heaven_eye', name:'天眼通', emoji:'🌀', rarity:'SR', desc:'悟性/因果/道行提升，第六感極強。', passive:{悟性:22,因果:18,道行:18}, trigger:'此人常能預感危險與機緣，提前做出最佳選擇。'},
-  {id:'sword_saint', name:'劍道宗師', emoji:'⚔️', rarity:'SR', desc:'武藝/根骨/體魄/膽識皆強，劍術入神。', passive:{武藝:24,根骨:18,體魄:14,膽識:10}, trigger:'此人在劍道上前無古人，一劍可破萬法。'},
-  {id:'poison_immunity', name:'百毒不侵', emoji:'🐍', rarity:'SR', desc:'健康/壽元/體魄提升，免疫毒物。', passive:{健康:20,壽元:18,體魄:14}, trigger:'此人對毒物有抗性，仇家難以暗殺。'},
-  {id:'ghost_step', name:'鬼影步', emoji:'👻', rarity:'SR', desc:'城府/運氣/膽識提升，善於潛行。', passive:{城府:18,運氣:14,膽識:14}, trigger:'此人在暗處行動如鬼神，難以被追蹤。'},
+  {id:'rich_born', name:'富貴命', emoji:'💰', rarity:'SR', desc:'財運亨通，賺錢機會多。', passive:{運氣:12,財商:14}, type:'temperament', trigger:'此人財運亨通，賺錢機會應比常人多，但也易招人覬覦。'},
+  {id:'noble_blood', name:'貴人緣', emoji:'🎩', rarity:'SR', desc:'人脈/權位提升，常遇提攜。', passive:{人脈:20,權位:15,權柄:15,聲望:10}, type:'ability', trigger:'此人總能遇到願意提攜他的貴人。'},
+  {id:'genius', name:'天縱奇才', emoji:'🧠', rarity:'SR', desc:'智慧/悟性大幅提升，學什麼都快。', passive:{智慧:22,悟性:22,謀略:18,道行:18}, type:'ability', trigger:'此人天賦異稟，學習與頓悟遠超常人。'},
+  {id:'tough_fate', name:'大難不死', emoji:'🛡️', rarity:'SR', desc:'健康下限托底，瀕死有機會挺過。', passive:{健康:10,壽元:15}, type:'ability', trigger:'此人命硬，瀕死的危機往往能死裡逃生。'},
+  {id:'midas_touch', name:'點石成金', emoji:'✨', rarity:'SR', desc:'財商/運氣/權位/信徒皆升，做什麼都賺。', passive:{財商:22,運氣:12,權位:10,信徒:0}, type:'ability', trigger:'此人投資眼光極準，常有神來一筆的獲利；亦善於以錢滾錢。'},
+  {id:'silver_hand', name:'翻雲覆雨（兵）', emoji:'⚔️', rarity:'SR', desc:'武藝/謀略/權柄並強，兵家大將之才。', passive:{武藝:22,謀略:18,權柄:14,膽識:10}, type:'ability', trigger:'此人善於用兵，戰場上算無遺策，常以少勝多。'},
+  {id:'wise_old', name:'大智慧者', emoji:'🦉', rarity:'SR', desc:'智慧/道行/悟性/因果皆升，近乎覺者。', passive:{智慧:22,道行:22,悟性:20,因果:14}, type:'ability', trigger:'此人看穿世事本質，常有驚人之語讓人恍然大悟。'},
+  {id:'ruler_breath', name:'王者氣息', emoji:'🦁', rarity:'SR', desc:'權柄/聲望/人心/信徒/民心皆強，領袖風範。', passive:{權柄:18,聲望:18,民心:14,信徒:14}, type:'temperament', trigger:'此人走到哪裡都有人追隨，自帶領袖光環，讓人願意聽命。'},
+  {id:'heaven_eye', name:'天眼通', emoji:'🌀', rarity:'SR', desc:'悟性/因果/道行提升，第六感極強。', passive:{悟性:22,因果:18,道行:18}, type:'temperament', trigger:'此人常能預感危險與機緣，提前做出最佳選擇。'},
+  {id:'sword_saint', name:'劍道宗師', emoji:'⚔️', rarity:'SR', desc:'武藝/根骨/體魄/膽識皆強，劍術入神。', passive:{武藝:24,根骨:18,體魄:14,膽識:10}, type:'ability', trigger:'此人在劍道上前無古人，一劍可破萬法。'},
+  {id:'poison_immunity', name:'百毒不侵', emoji:'🐍', rarity:'SR', desc:'健康/壽元/體魄提升，免疫毒物。', passive:{健康:20,壽元:18,體魄:14}, type:'ability', trigger:'此人對毒物有抗性，仇家難以暗殺。'},
+  {id:'ghost_step', name:'鬼影步', emoji:'👻', rarity:'SR', desc:'城府/運氣/膽識提升，善於潛行。', passive:{城府:18,運氣:14,膽識:14}, type:'ability', trigger:'此人在暗處行動如鬼神，難以被追蹤。'},
   // ── SSR（10）──
-  {id:'phoenix', name:'浴火重生', emoji:'🦅', rarity:'SSR', desc:'每逢人生谷底，反而能觸底反彈、東山再起。', passive:{心性:15,運氣:12}, trigger:'此人有逆天改命之相，越是絕境越能爆發，安排絕處逢生的轉折。'},
-  {id:'world_favor', name:'氣運之子', emoji:'🌟', rarity:'SSR', desc:'運氣極高，天地似乎都偏袒於他。', passive:{運氣:30}, trigger:'此人是天地氣運所鍾，重大關頭總有奇跡眷顧，但也可能引來嫉恨與劫難。'},
-  {id:'mastermind', name:'翻雲覆雨', emoji:'🎭', rarity:'SSR', desc:'城府/謀略登峰，可操弄局勢。', passive:{謀略:28,城府:28,權位:20,權柄:20}, trigger:'此人深諳人心權謀，可設計安排他佈局翻盤、掌控他人命運的情節。'},
-  {id:'immortal_root', name:'仙風道骨', emoji:'🌸', rarity:'SSR', desc:'修仙向極品，根骨/悟性/道心/靈力皆強。', passive:{根骨:25,悟性:25,道心:20,靈力:18}, trigger:'此人資質曠世，修行一日千里，機緣不絕。'},
-  {id:'dragon_vein', name:'龍脈加身', emoji:'🐉', rarity:'SSR', desc:'王朝向極品，權柄/民心/功勳/忠義並強。', passive:{權柄:25,民心:22,忠義:18,膽識:14}, trigger:'此人帶天命而降，麾下將士如雲，戰無不勝。'},
-  {id:'infinite_gold', name:'富可敵國', emoji:'💎', rarity:'SSR', desc:'財商/權位/信徒並強，理財之術天下無雙。', passive:{財商:30,權位:18,信徒:14,運氣:12}, trigger:'此人掌管的財富可敵一國，連動天下經濟。'},
-  {id:'oracle', name:'神諭者', emoji:'🌌', rarity:'SSR', desc:'神明向，因果/道行/智慧/法則皆強。', passive:{因果:25,道行:25,智慧:20,法則:18}, trigger:'此人能聽見神諭、看見命運的絲線，常做出不可思議的精準判斷。'},
-  {id:'sage_king', name:'聖君', emoji:'🏛️', rarity:'SSR', desc:'心性/道行/權柄/民心/信仰並強，治世之君。', passive:{心性:25,道行:20,權柄:22,民心:20,信徒:16}, trigger:'此人治下國泰民安、四海歸心，是百姓心中的聖君。'},
-  {id:'demon_lord', name:'魔尊之姿', emoji:'😈', rarity:'SSR', desc:'城府/權柄/膽識/靈力並強，威壓群雄。', passive:{城府:25,權柄:22,膽識:18,靈力:20}, trigger:'此人霸道絕倫，手段鐵血，敵人聞風喪膽。'},
-  {id:'fortune_child', name:'財神轉世', emoji:'🪙', rarity:'SSR', desc:'財商/運氣/信徒並強，金錢主動上門。', passive:{財商:32,運氣:18,信徒:14}, trigger:'此人無論做什麼都能賺錢，彷彿財神親自眷顧。'},
+  {id:'phoenix', name:'浴火重生', emoji:'🦅', rarity:'SSR', desc:'每逢人生谷底，反而能觸底反彈、東山再起。', passive:{心性:15,運氣:12}, type:'ability', trigger:'此人有逆天改命之相，越是絕境越能爆發，安排絕處逢生的轉折。'},
+  {id:'world_favor', name:'氣運之子', emoji:'🌟', rarity:'SSR', desc:'運氣極高，天地似乎都偏袒於他。', passive:{運氣:30}, type:'ability', trigger:'此人是天地氣運所鍾，重大關頭總有奇跡眷顧，但也可能引來嫉恨與劫難。'},
+  {id:'mastermind', name:'翻雲覆雨', emoji:'🎭', rarity:'SSR', desc:'城府/謀略登峰，可操弄局勢。', passive:{謀略:28,城府:28,權位:20,權柄:20}, type:'ability', trigger:'此人深諳人心權謀，可設計安排他佈局翻盤、掌控他人命運的情節。'},
+  {id:'immortal_root', name:'仙風道骨', emoji:'🌸', rarity:'SSR', desc:'修仙向極品，根骨/悟性/道心/靈力皆強。', passive:{根骨:25,悟性:25,道心:20,靈力:18}, type:'ability', trigger:'此人資質曠世，修行一日千里，機緣不絕。'},
+  {id:'dragon_vein', name:'龍脈加身', emoji:'🐉', rarity:'SSR', desc:'王朝向極品，權柄/民心/功勳/忠義並強。', passive:{權柄:25,民心:22,忠義:18,膽識:14}, type:'ability', trigger:'此人帶天命而降，麾下將士如雲，戰無不勝。'},
+  {id:'infinite_gold', name:'富可敵國', emoji:'💎', rarity:'SSR', desc:'財商/權位/信徒並強，理財之術天下無雙。', passive:{財商:30,權位:18,信徒:14,運氣:12}, type:'ability', trigger:'此人掌管的財富可敵一國，連動天下經濟。'},
+  {id:'oracle', name:'神諭者', emoji:'🌌', rarity:'SSR', desc:'神明向，因果/道行/智慧/法則皆強。', passive:{因果:25,道行:25,智慧:20,法則:18}, type:'ability', trigger:'此人能聽見神諭、看見命運的絲線，常做出不可思議的精準判斷。'},
+  {id:'sage_king', name:'聖君', emoji:'🏛️', rarity:'SSR', desc:'心性/道行/權柄/民心/信仰並強，治世之君。', passive:{心性:25,道行:20,權柄:22,民心:20,信徒:16}, type:'ability', trigger:'此人治下國泰民安、四海歸心，是百姓心中的聖君。'},
+  {id:'demon_lord', name:'魔尊之姿', emoji:'😈', rarity:'SSR', desc:'城府/權柄/膽識/靈力並強，威壓群雄。', passive:{城府:25,權柄:22,膽識:18,靈力:20}, type:'ability', trigger:'此人霸道絕倫，手段鐵血，敵人聞風喪膽。'},
+  {id:'fortune_child', name:'財神轉世', emoji:'🪙', rarity:'SSR', desc:'財商/運氣/信徒並強，金錢主動上門。', passive:{財商:32,運氣:18,信徒:14}, type:'ability', trigger:'此人無論做什麼都能賺錢，彷彿財神親自眷顧。'},
   // ── UR（10）──
-  {id:'transmigrator', name:'重生者', emoji:'🔮', rarity:'UR', desc:'帶著前世記憶重活，洞悉未來走向。', passive:{智慧:20,運氣:20,悟性:15}, trigger:'此人擁有前世記憶，隱約知道未來大事，可借此趨吉避凶、提前布局，但歷史可能因他而改變。'},
-  {id:'chosen_one', name:'天命主角', emoji:'👑', rarity:'UR', desc:'主角威能，絕境必有轉機，氣運滔天。', passive:{運氣:40,心性:20,健康:15,壽元:30}, trigger:'此人是天命所歸的主角，重大危機必有轉機與機緣，氣運凌駕眾生，但越強的命格越招致越強的敵手與天劫。'},
-  {id:'system_host', name:'金手指', emoji:'📱', rarity:'UR', desc:'腦中有神秘係統相助，扮豬吃老虎。', passive:{智慧:25,運氣:25,悟性:20}, trigger:'此人綁定了一個神秘「係統」，會在關鍵時刻給予提示、獎勵或任務，使其能扮豬吃老虎、彎道超車。'},
-  {id:'god_incarnate', name:'神降之身', emoji:'☀️', rarity:'UR', desc:'神明向極品，法則/信仰/權柄/因果並強。', passive:{法則:30,信徒:25,權柄:25,因果:22,道行:20}, trigger:'此人即神行走於世，言出法隨，能改寫世界規則，眾生皆向其頂禮。'},
-  {id:'immortal_emperor', name:'仙帝之姿', emoji:'🌌', rarity:'UR', desc:'修仙向極品，根骨/悟性/道心/靈力/壽元並強。', passive:{根骨:28,悟性:28,道心:25,靈力:25,壽元:20}, trigger:'此人終將飛昇成仙、統御諸天，一路降妖除魔、證道不朽。'},
-  {id:'hegemon', name:'千古一霸', emoji:'🐲', rarity:'UR', desc:'王朝向極品，權柄/民心/膽識/功勳並強。', passive:{權柄:30,民心:25,膽識:22,忠義:18,武藝:18}, trigger:'此人雄才大略、氣吞山河，必能一統天下、流芳千古。'},
-  {id:'billionaire', name:'鈔票締造者', emoji:'💵', rarity:'UR', desc:'財富向極品，財商/權位/信徒/運氣並強。', passive:{財商:35,權位:22,信徒:18,運氣:18}, trigger:'此人所到之處皆是商機，其名即是品牌，其意志可撼動整個市場。'},
-  {id:'prophet', name:'先知', emoji:'🔯', rarity:'UR', desc:'因果/智慧/悟性/法則並強，預知未來。', passive:{因果:30,智慧:28,悟性:25,法則:20}, trigger:'此人能看見未來的片段，憑預感避開諸多劫難，關鍵時刻指引眾人方向。'},
-  {id:'demon_god', name:'魔神', emoji:'👹', rarity:'UR', desc:'城府/權柄/靈力/混沌並強，毀天滅地。', passive:{城府:30,權柄:28,靈力:28,混沌:22,膽識:20}, trigger:'此人行於黑暗，行事不拘一格，動輒傾國傾城、伏屍百萬。'},
-  {id:'creator', name:'世界之子', emoji:'🌍', rarity:'UR', desc:'全屬性小幅提升，適應任何世界。', passive:{運氣:18,智慧:18,體魄:18,心性:18,人脈:15,財商:15}, trigger:'此人是世界意志的寵兒，無論投生到何種世界都能順應規則、開創局面。'},
+  {id:'transmigrator', name:'重生者', emoji:'🔮', rarity:'UR', desc:'帶著前世記憶重活，洞悉未來走向。', passive:{智慧:20,運氣:20,悟性:15}, type:'ability', trigger:'此人擁有前世記憶，隱約知道未來大事，可借此趨吉避凶、提前布局，但歷史可能因他而改變。'},
+  {id:'chosen_one', name:'天命主角', emoji:'👑', rarity:'UR', desc:'主角威能，絕境必有轉機，氣運滔天。', passive:{運氣:40,心性:20,健康:15,壽元:30}, type:'ability', trigger:'此人是天命所歸的主角，重大危機必有轉機與機緣，氣運凌駕眾生，但越強的命格越招致越強的敵手與天劫。'},
+  {id:'system_host', name:'金手指', emoji:'📱', rarity:'UR', desc:'腦中有神秘係統相助，扮豬吃老虎。', passive:{智慧:25,運氣:25,悟性:20}, type:'ability', trigger:'此人綁定了一個神秘「係統」，會在關鍵時刻給予提示、獎勵或任務，使其能扮豬吃老虎、彎道超車。'},
+  {id:'god_incarnate', name:'神降之身', emoji:'☀️', rarity:'UR', desc:'神明向極品，法則/信仰/權柄/因果並強。', passive:{法則:30,信徒:25,權柄:25,因果:22,道行:20}, type:'ability', trigger:'此人即神行走於世，言出法隨，能改寫世界規則，眾生皆向其頂禮。'},
+  {id:'immortal_emperor', name:'仙帝之姿', emoji:'🌌', rarity:'UR', desc:'修仙向極品，根骨/悟性/道心/靈力/壽元並強。', passive:{根骨:28,悟性:28,道心:25,靈力:25,壽元:20}, type:'ability', trigger:'此人終將飛昇成仙、統御諸天，一路降妖除魔、證道不朽。'},
+  {id:'hegemon', name:'千古一霸', emoji:'🐲', rarity:'UR', desc:'王朝向極品，權柄/民心/膽識/功勳並強。', passive:{權柄:30,民心:25,膽識:22,忠義:18,武藝:18}, type:'ability', trigger:'此人雄才大略、氣吞山河，必能一統天下、流芳千古。'},
+  {id:'billionaire', name:'鈔票締造者', emoji:'💵', rarity:'UR', desc:'財富向極品，財商/權位/信徒/運氣並強。', passive:{財商:35,權位:22,信徒:18,運氣:18}, type:'ability', trigger:'此人所到之處皆是商機，其名即是品牌，其意志可撼動整個市場。'},
+  {id:'prophet', name:'先知', emoji:'🔯', rarity:'UR', desc:'因果/智慧/悟性/法則並強，預知未來。', passive:{因果:30,智慧:28,悟性:25,法則:20}, type:'ability', trigger:'此人能看見未來的片段，憑預感避開諸多劫難，關鍵時刻指引眾人方向。'},
+  {id:'demon_god', name:'魔神', emoji:'👹', rarity:'UR', desc:'城府/權柄/靈力/混沌並強，毀天滅地。', passive:{城府:30,權柄:28,靈力:28,混沌:22,膽識:20}, type:'ability', trigger:'此人行於黑暗，行事不拘一格，動輒傾國傾城、伏屍百萬。'},
+  {id:'creator', name:'世界之子', emoji:'🌍', rarity:'UR', desc:'全屬性小幅提升，適應任何世界。', passive:{運氣:18,智慧:18,體魄:18,心性:18,人脈:15,財商:15}, type:'ability', trigger:'此人是世界意志的寵兒，無論投生到何種世界都能順應規則、開創局面。'},
 ];
 const RARITY = {
   N:  {label:'N',   rate:0.55, word:'普通', color:'r-N'},
@@ -199,9 +199,26 @@ const RARITY = {
   SSR:{label:'SSR', rate:0.04, word:'傳說', color:'r-SSR'},
   UR: {label:'UR',  rate:0.01, word:'神話', color:'r-UR'},
 };
+// 詞條觸發類型標籤：'ability'=能力(系統/重生等) / 'temperament'=氣質(主角光環/領袖氣質等)
+function traitTag(t){
+  if(!t.trigger) return null;        // 純被動→不標
+  return t.type==='temperament' ? '氣質' : '能力';
+}
+// 詞條等級演出強度（Lv.1~5）
+function traitIntensity(lv){
+  return ['','輕微影響，極少出現','偶爾影響，每年約 1~2 次小事件','明顯影響，重大事件中至少一次主導','強烈影響，每隔幾年關鍵作用','逆天級影響，貫穿一生，幾乎決定人生走向'][Math.max(1,Math.min(5,lv||1))];
+}
 const RARITY_ORDER = ['N','R','SR','SSR','UR'];
-const UPGRADE_NEED = 5;   // 同詞條 5 張升一級
-const MAX_TRAIT_LV = Infinity;   // 無上限
+const UPGRADE_NEED = 5;   // 升一級的基礎張數
+// 升級消耗等差：升到下一級要 5×目前等級 張（Lv1→2=5、Lv2→3=10、Lv3→4=15…）
+function upgradeCost(lv){ return UPGRADE_NEED * Math.max(1, lv||1); }
+const MAX_TRAIT_LV = Infinity;   // 安全網；實際上限由稀有度 maxRarityLv 決定
+// 各稀有度最高可升等級：N=1 / R=2 / SR=3 / SSR=4 / UR=5
+const RARITY_MAX_LV = { N:1, R:2, SR:3, SSR:4, UR:5 };
+function maxLvFor(t){ return t ? (RARITY_MAX_LV[t.rarity]||1) : 1; }
+// 滿級重複 → 自動轉幣的回報（N/R/SR → 魂魄；SSR/UR → 道果）
+const DUP_TO_A = { N:30, R:80, SR:200 };
+const DUP_TO_B = { SSR:5, UR:15 };
 function traitById(id){ return TRAITS.find(t=>t.id===id); }
 function traitsByRarity(r){ return TRAITS.filter(t=>t.rarity===r); }
  
@@ -410,8 +427,19 @@ function initLife(realmId, gender, mixRealms, mixRandom){
     threat: 0,            // 仇敵/威脅值：越高越可能被報復、暗殺（非自然死亡）
     threatNote: '',       // 最近結怨的對象描述（給 AI 用）
     years: 0,             // 本世已過年數（純意外死亡用）
+    career: null,         // 玩家選擇的職業方向（18/22 歲固定節點）
+    careerChosenAt: null, // 已記錄選過職業的年齡，避免重複觸發
     seed: Math.floor(Math.random()*1e9),
   };
+}
+// 18 歲、22 歲為固定職業選擇節點
+const CAREER_AGES = [18, 22];
+function needsCareerChoice(){
+  if(!gs || !gs.alive) return false;
+  if(!CAREER_AGES.includes(gs.age)) return false;
+  if(gs.careerChosenAt === gs.age) return false;   // 當年齡已選過
+  if(gs.career) return false;                       // 已選定職業
+  return true;
 }
 function applySynonym(stats, key, add){
   const groups = [['健康','壽元'],['運氣'],['智慧','悟性','道行'],['心性','道心']];
@@ -461,9 +489,19 @@ function pullOne(mode){
   return {id:t.id, rarity};
 }
 function applyPull(pulls){
+  // 滿級重複 → 自動轉幣，不再增加 count/level
   pulls.forEach(p=>{
     if(!save.inventory[p.id]) save.inventory[p.id]={count:0, level:1, equipped:false};
-    save.inventory[p.id].count++;
+    const it=save.inventory[p.id];
+    const cap=maxLvFor(traitById(p.id));
+    if((it.level||1) >= cap){
+      // 已滿級：轉幣
+      if(DUP_TO_A[p.rarity]) save.aCoin += DUP_TO_A[p.rarity];
+      else if(DUP_TO_B[p.rarity]) save.bCoin += DUP_TO_B[p.rarity];
+      it.count = (it.count||0) + 0; // 仍不增加持有數
+    } else {
+      it.count++;
+    }
   });
   persist();
 }
@@ -484,7 +522,17 @@ function renderGachaResult(pulls){
   const box=document.getElementById('gacha-result');
   box.innerHTML = pulls.map(p=>{
     const t=traitById(p.id); const it=save.inventory[p.id];
-    const dup = it.count>1 ? `<span class="dup-note">＋1（持有${it.count}，集滿${UPGRADE_NEED}可升級）</span>` : '<span class="dup-note">新獲得！</span>';
+    const cap=maxLvFor(t);
+    const isFull = (it.level||1) >= cap;
+    let dup;
+    if(isFull){
+      const reward = DUP_TO_A[p.rarity] ? `🔹+${DUP_TO_A[p.rarity]} 魂魄` : (DUP_TO_B[p.rarity]?`🔸+${DUP_TO_B[p.rarity]} 道果`:'');
+      dup = `<span class="dup-note">已滿 Lv.${cap}（${RARITY[t.rarity].label} 上限）→ 自動轉幣 ${reward||''}</span>`;
+    } else if(it.count>1){
+      dup = `<span class="dup-note">＋1（持有${it.count}，升至 Lv.${(it.level||1)+1} 需 ${upgradeCost(it.level||1)} 張）</span>`;
+    } else {
+      dup = '<span class="dup-note">新獲得！</span>';
+    }
     return `<div class="pull-card"><span class="rarity-badge ${RARITY[p.rarity].color}">${RARITY[p.rarity].label}</span>
       <span style="font-size:18px">${t.emoji}</span>
       <div style="flex:1"><div style="font-size:13px;font-weight:500">${t.name}</div><div style="font-size:11px;color:var(--text2)">${t.desc}</div>${dup}</div></div>`;
@@ -494,11 +542,15 @@ function renderGachaResult(pulls){
 // 合成升級
 function upgradeTrait(id){
   const it=save.inventory[id]; if(!it) return;
-  if((it.level||1)>=MAX_TRAIT_LV){ showToast('已達最高等級'); return; }
-  if(it.count<UPGRADE_NEED){ showToast(`需要 ${UPGRADE_NEED} 張，目前 ${it.count}`); return; }
-  it.count-=UPGRADE_NEED; it.level=(it.level||1)+1;
+  const t=traitById(id); if(!t) return;
+  const curLv=it.level||1;
+  const cap=maxLvFor(t);
+  if(curLv>=cap){ showToast(`${RARITY[t.rarity].label} 詞條最高 Lv.${cap}（已滿級，再抽到會自動轉幣）`); return; }
+  const cost=upgradeCost(curLv);
+  if(it.count<cost){ showToast(`需要 ${cost} 張，目前 ${it.count}`); return; }
+  it.count-=cost; it.level=curLv+1;
   persist(); renderInventory();
-  showToast(`⬆️ ${traitById(id).name} 升至 Lv.${it.level}`);
+  showToast(`⬆️ ${t.name} 升至 Lv.${it.level}`);
 }
 // 詞條轉基礎數值（消耗 1 張該詞條 + 魂魄? 這裡用消耗張數轉化 baseTalents）
 function dissolveTrait(id){
@@ -563,6 +615,34 @@ function updateWallet(){ document.getElementById('w-a').textContent=save.aCoin; 
 // ── MODALS ──
 function openModal(id){ document.getElementById(id).classList.add('show'); }
 function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+// ── 兌換碼 / 控制台 ──
+function showCodeModal(){ openModal('code-modal'); }
+function runCode(){
+  const src = (document.getElementById('code-input')?.value || '').trim();
+  const out = document.getElementById('code-output');
+  if(!src){ out.style.display='block'; out.textContent='（空）'; return; }
+  // 提供 save/gs/console/showToast/renderHub 等 game.js 變數給代碼使用
+  // 用 new Function 把上下文用參數帶入，但仍在 window 作用域執行（可改 window.x）
+  let result;
+  try {
+    const fn = new Function('save', 'gs', 'console', `
+      with (window) { return (function(){ ${src} })(); }
+    `);
+    result = fn(save, (typeof gs!=='undefined'?gs:null), console);
+  } catch(e){
+    out.style.display='block';
+    out.style.color = '#f87171';
+    out.textContent = '❌ ' + (e && e.message ? e.message : e);
+    return;
+  }
+  out.style.display='block';
+  out.style.color = 'var(--teal)';
+  out.textContent = '✅ 執行完成' + (result!==undefined? '\n→ '+(typeof result==='object'?JSON.stringify(result):result) : '');
+  // 自動更新畫面
+  try{ if(typeof updateWallet==='function') updateWallet(); }catch(e){}
+  try{ if(typeof renderHub==='function') renderHub(); }catch(e){}
+}
+window.runCode = runCode;
 
 function showGacha(){
   document.getElementById('gacha-rates').innerHTML = RARITY_ORDER.map(r=>`${RARITY[r].label}（${RARITY[r].word}）${(RARITY[r].rate*100).toFixed(0)}%`).join('　');
@@ -589,13 +669,16 @@ function renderInventory(){
   else {
     owned.sort((a,b)=> RARITY_ORDER.indexOf(traitById(b).rarity)-RARITY_ORDER.indexOf(traitById(a).rarity));
     html += owned.map(id=>{ const it=save.inventory[id]; const t=traitById(id); const lv=it.level||1;
-      const canUp = it.count>=UPGRADE_NEED && lv<MAX_TRAIT_LV;
-      const prog = lv<MAX_TRAIT_LV ? Math.min(it.count/UPGRADE_NEED,1) : 1;
+      const cap=maxLvFor(t);
+      const cost=upgradeCost(lv);
+      const canUp = it.count>=cost && lv<cap;
+      const prog = lv<cap ? Math.min(it.count/cost,1) : 1;
       return `<div class="inv-item ${it.equipped?'equipped':''}">
         <span class="rarity-badge ${RARITY[t.rarity].color}">${RARITY[t.rarity].label}</span>
-        <div class="inv-main"><div class="inv-name">${t.emoji} ${t.name} <span class="lv">Lv.${lv}</span> <span style="color:var(--text3);font-size:11px">×${it.count}</span></div>
+        <div class="inv-main"><div class="inv-name">${t.emoji} ${t.name} <span class="lv">Lv.${lv}/${cap}</span> <span style="color:var(--text3);font-size:11px">×${it.count}</span></div>
           <div class="inv-desc">${t.desc}</div>
-          ${lv<MAX_TRAIT_LV?`<div class="upgrade-bar"><i style="width:${prog*100}%"></i></div>`:''}</div>
+          ${lv<cap?`<div class="upgrade-bar"><i style="width:${prog*100}%"></i></div><div style="font-size:10px;color:var(--text3);margin-top:3px">${it.count}/${cost} 張升至 Lv.${lv+1}（${RARITY[t.rarity].label} 最高 Lv.${cap}）</div>`
+          :`<div style="font-size:10px;color:var(--gold);margin-top:3px">已達 ${RARITY[t.rarity].label} 上限 Lv.${cap}，再抽到會自動轉幣</div>`}</div>
         <div class="inv-ops">
           <button class="mini-btn ${it.equipped?'on':''}" onclick="toggleEquip('${id}')">${it.equipped?'已裝備':'裝備'}</button>
           <button class="mini-btn" ${canUp?'':'disabled'} onclick="upgradeTrait('${id}')">升級</button>
@@ -687,14 +770,25 @@ function chapterPrompt(prevChoiceText){
   const r=gs.realm;
   const {shownStr,hiddenStr}=buildContextLine();
   const recentBig = gs.history.slice(-3).map(h=>`${h.age}歲:${h.choice}`).join('；')||'剛出生';
-  // 詞條：附稀有度與等級，等級越高效果越強，並明確要求 AI 把效果演出來
+  // 詞條：數值類直接列被動+值；非數值類用「【能力】/【氣質】」標籤 + 觸發描述
+  // 同時按 Lv 給演出強度（Lv.1~5）
   const traitDesc = gs.traits.length? gs.traits.map(t=>{
-    const lv=t.level||1; const strong = lv>=5?'（已修煉至大成，效果應極為顯著、凌駕常人）':lv>=3?'（效果強烈）':'';
-    return `「${t.name}」[${t.rarity}・Lv.${lv}]${strong}：${t.trigger||'（被動天賦，融入角色能力）'}`;
+    const lv=t.level||1; const cap=maxLvFor(t);
+    const intensity = traitIntensity(lv);
+    if(t.trigger){
+      const tag = traitTag(t);
+      const tagStr = tag ? `【${tag}】` : '';
+      return `「${t.name}」[${t.rarity}・Lv.${lv}/${cap}] ${tagStr}（${intensity}）：${t.trigger}`;
+    } else {
+      const nums = Object.entries(t.passive||{}).filter(([k,v])=>v>0).map(([k,v])=>`${k}+${v}`).join('，');
+      return `「${t.name}」[${t.rarity}・Lv.${lv}/${cap}]（被動：${nums||'融入底子'}；${intensity}）`;
+    }
   }).join('\n  ') : '無';
-  // 觸發型詞條（有 trigger 的）—— 要求佔據重大事件、明顯演出
+  // 觸發型詞條——額外強調演出；UR/SSR 級絕不可讓人生平凡
   const triggerTraits = gs.traits.filter(t=>t.trigger);
-  const traitPowerLine = triggerTraits.length ? `【詞條威能・重要】角色擁有特殊詞條，你必須讓它們「明顯地」影響劇情，而非一筆帶過：\n  - 每隔一段時間，就應該有「一個重大事件」是直接由某個詞條的能力主導觸發的（例如「金手指」係統發布任務或獎勵、「重生者」憑前世記憶提前布局、「天命主角」絕境逢生）。這種事件要寫得具體、有存在感，讓玩家清楚感受到詞條在發揮作用。\n  - 等級(Lv)越高，效果越誇張、越頻繁。Lv.5 的詞條應該是改變人生走向等級的強大力量。\n  - 多個詞條可以疊加聯動。切勿讓帶著神話級(UR)詞條的角色過著毫無波瀾的平凡人生。` : '';
+  const urTraits = triggerTraits.filter(t=>t.rarity==='UR' || t.rarity==='SSR');
+  const traitPowerLine = triggerTraits.length ? `【詞條威能・重要】角色擁有特殊詞條，你必須讓它們「明顯地」影響劇情，而非一筆帶過：\n  - 每隔一段時間，就應該有「一個重大事件」是直接由某個詞條的能力/氣質主導觸發的（例如「金手指」係統發布任務或獎勵、「重生者」憑前世記憶提前布局、「天命主角」絕境逢生）。\n  - 請嚴格按上方「強度描述」演出：Lv.1=輕微 → Lv.5=逆天級貫穿一生。\n  - 多個詞條可以疊加聯動。` : '';
+  const urPowerLine = urTraits.length ? `\n【UR/SSR 級・不得平凡】此世攜帶 ${urTraits.length} 個高階(UR/SSR)詞條：${urTraits.map(t=>'「'+t.name+'」['+t.rarity+'・Lv.'+(t.level||1)+']').join('、')}。這是改變人生走向級別的存在，你「絕對不允許」這一世過得平凡無奇。每個重大事件都應讓它們的效果明顯體現，例如絕境逢生、天降大運、預言應驗、主角光環閃耀。` : '';
   let mixDesc='';
   if(r.isChaos){
     const mixed=gs.mixRealms.map(x=>REALMS[x].name);
@@ -721,6 +815,7 @@ function chapterPrompt(prevChoiceText){
 【人生基調】${toneLine}
 【挫折節制】${setbackLine}
 ${traitPowerLine}
+${urPowerLine}
 ${healthLine}
 ${threatLine}
 ${gs.age===0?'【特別說明】角色剛出生，這是人生的起點。daily 應從嬰幼兒時期寫起（出生、普通家庭、牙牙學語、上幼稚園、童年點滴），年齡從 0 或 1 歲開始遞增。預設是一個再普通不過的家庭，按部就班地長大、升學。':''}
@@ -744,6 +839,8 @@ ${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」
 - 所有選項與日常文字都「不要出現任何數字或屬性名」。
 - 若這個 major 是一次重大挫折，請在 major 加上 "setback":true（遵守上面的挫折節制）。
 - 每個重大事件最好有 1 個 gamble 或 risky 選項，但不必全部都是；也要有平穩的選項。
+${needsCareerChoice()?`- 【職業節點・強制】此世角色現年 ${gs.age} 歲，正是「${gs.age===18?'高中升大學選系':'大學畢業踏入職場'}」的人生關口。你「必須」把本次 major 設計成「選擇職業方向/科系/創業路徑」的重大事件。場景與選項都要圍繞職業抉擇展開（4 個選項各自代表不同的職業方向，例如科系、職業類型、創業等）。請勿生成與職業無關的事件。`:''}
+${gs.career?`- 【當前職業】玩家已選定的職業方向：「${gs.career}」。後續所有章節中，日常與重大事件都應緊扣這個職業的發展軌跡：升遷/換工作/行業波動/瓶頸/人脈圈/專業危機等。不要再安排「選職業」事件。`:''}
 
 嚴格只輸出 JSON（不要markdown）：
 {
@@ -1026,6 +1123,12 @@ async function resolveChoice(choiceText, c){
   const scene=gs.pendingMajor.scene;
   const hk=healthKeyOf(gs.realm);
   if(gs.pendingMajor.setback) gs.setbacks=(gs.setbacks||0)+1;
+  // 職業節點：玩家在 18/22 歲作出選擇 → 存入 gs.career
+  if(needsCareerChoice() && !gs.career){
+    gs.career = choiceText.length>20 ? choiceText.slice(0,20)+'…' : choiceText;
+    gs.careerChosenAt = gs.age;
+    showToast(`💼 職業方向：${gs.career}`);
+  }
 
   const staked = !!(c.risky || c.gamble);
   let finalOutcome = c.outcome||'';
@@ -1174,6 +1277,7 @@ function autoSaveActive(){
     stats:gs.stats, traits:gs.traits, history:gs.history, flow:gs.flow,
     chapter:gs.chapter, pendingMajor:gs.pendingMajor, bigEvents:gs.bigEvents, setbacks:gs.setbacks,
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
+    career:gs.career, careerChosenAt:gs.careerChosenAt,
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1185,6 +1289,7 @@ function resumeLife(){
     stats:L.stats, traits:L.traits||[], history:L.history||[], flow:L.flow||[],
     chapter:L.chapter||0, pendingMajor:L.pendingMajor, branchCache:null, choosing:false,
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
+    career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   // 重建畫面

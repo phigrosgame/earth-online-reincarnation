@@ -15,6 +15,7 @@
       <div class="hub-sub">每段人生都留下印記 · 命運隱於暗處 · 抽取詞條 · 走出自己的路</div>
     </div>
     <div class="hub-wallet">
+      <button class="back-btn" onclick="showCodeModal()" title="兌換碼 / 控制台" style="padding:7px 11px">&lt;/&gt;</button>
       <button class="back-btn" onclick="showKeyModal()" title="設定 API Key" style="padding:7px 11px">⚙️</button>
       <div class="coin-chip a"><span class="ic">🔹</span><span id="w-a">0</span> 魂魄</div>
       <div class="coin-chip b"><span class="ic">🔸</span><span id="w-b">0</span> 道果</div>
@@ -136,6 +137,28 @@
     </div>
     <div class="modal-close" onclick="pickGender('random')">🎲 隨機性別</div>
     <div class="modal-close" onclick="closeModal('start-modal')">取消</div>
+  </div>
+</div>
+
+<!-- 兌換碼 / 控制台 -->
+<div class="modal-overlay" id="code-modal">
+  <div class="modal">
+    <h3>&lt;/&gt; 兌換碼 / 控制台</h3>
+    <p>貼上 JavaScript 程式碼，按下「執行」會在遊戲上下文中運行。
+    範例：<code>grant(10000,50)</code>、<code>setTrait('chosen_one',5)</code>、<code>save.aCoin+=1000</code>、<code>setTalent('運氣',30)</code>。
+    僅限開發者/玩家自行使用，<b>無後端校驗</b>。</p>
+    <textarea id="code-input" placeholder="貼上要執行的 JS 程式碼..." spellcheck="false"
+      style="width:100%;min-height:120px;background:var(--bg3);color:var(--text);
+        border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;
+        font-family:monospace;font-size:12.5px;outline:none;resize:vertical;margin-bottom:8px"></textarea>
+    <div id="code-output" style="font-family:monospace;font-size:12px;background:#0006;color:var(--teal);
+      border-radius:var(--r);padding:8px 10px;min-height:32px;max-height:160px;overflow:auto;
+      white-space:pre-wrap;margin-bottom:8px;display:none"></div>
+    <div class="row" style="display:flex;gap:8px">
+      <button class="end-btn" style="flex:1" onclick="runCode()">▶ 執行</button>
+      <button class="end-btn" style="flex:0 0 auto" onclick="document.getElementById('code-input').value='';document.getElementById('code-output').style.display='none';">清空</button>
+    </div>
+    <div class="modal-close" onclick="closeModal('code-modal')">關閉</div>
   </div>
 </div>
 
