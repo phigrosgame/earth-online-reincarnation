@@ -116,12 +116,28 @@ function bumpStat(stats, k, delta, hk){
   stats[k]=v;
 }
 function levelWord(v){
-  if (v>=300) return '超凡入聖（已非凡人所能企及，遠勝世間絕頂高手）';
-  if (v>=200) return '驚世駭俗（萬中無一的恐怖天賦，舉世罕見）';
-  if (v>=140) return '登峰造極（當世頂尖，宗師級別）';
-  if (v>=100) return '出類拔萃（遠超常人，一流好手）';
-  if (v>=80) return '極高'; if (v>=62) return '很高'; if (v>=48) return '偏高';
-  if (v>=36) return '中等'; if (v>=22) return '偏低'; if (v>=10) return '很低'; return '幾近於無';
+  if (v>=1000) return '道果圓滿（修行已至巔峰，再進一步即是白日飛昇、證道不朽）';
+  if (v>=850)  return '三花聚頂（內外圓融，萬法歸一，塵世已無敵手）';
+  if (v>=700)  return '證道之境（觸及法則本源，一念可撼天地）';
+  if (v>=560)  return '法天象地（身心與道合真，威能撼世）';
+  if (v>=430)  return '通天徹地（道法大成，呼風喚雨，斷江開山）';
+  if (v>=320)  return '超凡入聖（已非凡人所能企及，遠勝世間絕頂高手）';
+  if (v>=250)  return '驚世駭俗（萬中無一的恐怖天賦，舉世罕見）';
+  if (v>=180)  return '登峰造極（當世頂尖，宗師級別）';
+  if (v>=120)  return '出類拔萃（遠超常人，一流好手）';
+  if (v>=90)   return '極高';
+  if (v>=70)   return '很高';
+  if (v>=54)   return '偏高';
+  if (v>=40)   return '中等';
+  if (v>=26)   return '偏低';
+  if (v>=12)   return '很低';
+  return '幾近於無';
+}
+// 修仙境界文字標籤：境界數字 → 對應境界名（0=未踏入修行、1=練氣、2=築基、3=金丹、4=元嬰、5=化神、6=合體、7=大乘、8=渡劫/飛昇）
+const CULTIVATION_REALMS = ['未修行','練氣','築基','金丹','元嬰','化神','合體','大乘','渡劫','飛昇'];
+function cultivationWord(n){
+  n = Math.max(0, Math.min(8, Math.floor(Number(n)||0)));
+  return CULTIVATION_REALMS[n];
 }
 function healthWord(v){
   if (v>=85) return '硬朗康健'; if (v>=65) return '身體無恙'; if (v>=45) return '略有小恙';
@@ -381,6 +397,11 @@ function fmtMoney(v, key, r){
   v = Math.round(v);
   const i = r.shown.indexOf(key);
   const unit = (r.shownUnit&&i>=0)?r.shownUnit[i]:'';
+  // 修仙世界：境界用中文境界名（境界:5 → 化神），靈石仍顯示數字；境界上限 8（渡劫/飛昇）
+  if(r && r.name==='修仙境界' && key==='境界'){
+    const lv = Math.max(0, Math.min(8, v));
+    return cultivationWord(lv);
+  }
   if(unit==='$') return '$'+moneyText(v);            // 元：用萬/億
   if(isFameStat(key)) return Math.round(v).toLocaleString();
   return v.toLocaleString();
@@ -755,6 +776,7 @@ function updateGameHeader(){ const r=gs.realm; document.getElementById('g-info')
 function renderStats(){
   const r=gs.realm; const el=document.getElementById('g-shown');
   if(!el) return;
+  clampShownCaps();   // 顯示前先把 shown 數值夾在合理上限（境界 0~8、官品 0~9、神格 0~9）
   // 顯性數值顯示在名字下方（文字式，像名字一樣的位置）；隱性數值不顯示
   el.innerHTML = r.shown.map(s=>`<span class="gs-item"><span class="gs-k">${s}</span> <span class="gs-v">${fmtMoney(gs.stats[s],s,r)}</span></span>`).join('<span class="gs-sep">·</span>');
 }
@@ -833,7 +855,8 @@ ${gs.age===0?'【特別說明】角色剛出生，這是人生的起點。daily 
 - 結怨選項（makesEnemy=true）：若某選項會得罪危險人物（黑道、權貴、仇家），標 makesEnemy 並用 "enemyNote" 簡述結了什麼仇。這會累積「威脅值」，日後可能招致報復橫死（由遊戲判定）。
 - 隱藏數值門檻：好處應「需要某種隱藏狀態足夠」才容易成功，不足則代價慘重。
 - 多描寫與他人（家人、同學、同事、對手、貴人、愛人）的互動細節與情感。
-${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」以「元」計。請用符合現實且「夠大」的數字，並體現「財富會隨事業規模加速累積（規模效應）」：受薪族年存數萬~數十萬；做小生意年賺數十萬~數百萬；開公司有成，一筆就該進帳數百萬到數千萬，事業壯大後年收上看千萬至上億；打贏大官司、賣掉公司、上市可一次數千萬到數億。普通上班族一輩子約累積百萬；千萬是成功的生意人；上億是頂級富豪。effects 量級範例：小生意 +800000、公司獲利 +5000000、賣公司 +80000000、破產 -10000000。不要因為謹慎而給太小的數字——玩家「開公司、打官司好幾次」就應該明顯往千萬、上億邁進。其餘隱藏數值仍用小數字（-8~+8）。`:`- 「${r.moneyName}」等貨幣/位階用合理且夠大的量級增減（成功的大事一次要給足）。其餘隱藏數值用小數字（-8~+8）。`}
+${r.name==='修仙境界'?`- 【修仙靈石・境界加成】靈石的「獲取量」依境界呈指數增長：每跨一個大境界（大境界＝練氣→築基→金丹→元嬰→化神→合體→大乘→渡劫）靈石變化幅度約為上一個大境界的 4 倍。即：練氣 1×、築基 4×、金丹 16×、元嬰 64×、化神 256×、合體 1024×、大乘 4096×、渡劫 16384×。請在日常與事件的靈石增減中體現這個規模（修練資源隨境界暴漲）。境界變化（突破、降階）請用「突破」/「跌落」動詞顯著演出。`:''}
+${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」以「元」計。請用符合現實且「夠大」的數字，並體現「財富會隨事業規模加速累積（規模效應）」：受薪族年存數萬~數十萬；做小生意年賺數十萬~數百萬；開公司有成，一筆就該進帳數百萬到數千萬，事業壯大後年收上看千萬至上億；打贏大官司、賣掉公司、上市可一次數千萬到數億。普通上班族一輩子約累積百萬；千萬是成功的生意人；上億是頂級富豪。effects 量級範例：小生意 +800000、公司獲利 +5000000、賣公司 +80000000、破產 -10000000。不要因為謹慎而給太小的數字——玩家「開公司、打官司好幾次」就應該明顯往千萬、上億邁進。其餘隱藏數值仍用小數字（-8~+8）。`:`- 「${r.moneyName}」等貨幣/位階用合理且夠大的量級增減（成功的大事一次要給足）。其餘隱藏數值仍用小數字（-8~+8）。`}
 - 聲望（身分地位象徵，非虛名）：當角色取得實質地位（升遷、創業有成、當上主管/老闆、揚名）時，聲望應「明顯提升」（可給較大正值，遊戲內部會自動套用邊際遞減）；落魄、醜聞才下降。別讓有成就的人聲望卻很低。
 - effects 的鍵必須是這些狀態之一：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。長期過勞、拼命應扣${hk}。
 - 所有選項與日常文字都「不要出現任何數字或屬性名」。
@@ -1043,6 +1066,20 @@ function applyEffects(effects, silent){
   if(!effects) return;
   const hk=healthKeyOf(gs.realm);
   for(const k in effects){ bumpStat(gs.stats, k, effects[k], hk); }
+  clampShownCaps();
+}
+// 把所有 shown 數值的合理上限套上（修仙境界 0~8、神明神格 0~9、王朝官品 0~9）
+function clampShownCaps(){
+  if(!gs || !gs.realm) return;
+  if(gs.realm.name==='修仙境界' && gs.stats['境界']!==undefined){
+    gs.stats['境界']=clamp(gs.stats['境界'], 0, 8);
+  }
+  if(gs.stats['官品']!==undefined){   // 王朝 官品 0~9
+    gs.stats['官品']=clamp(gs.stats['官品'], 0, 9);
+  }
+  if(gs.stats['神格']!==undefined){
+    gs.stats['神格']=clamp(gs.stats['神格'], 0, 9);
+  }
 }
 function checkDeath(){
   const hk=healthKeyOf(gs.realm);
