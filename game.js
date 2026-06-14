@@ -137,11 +137,61 @@ function levelWord(v){
   if (v>=12)   return '很低';
   return '幾近於無';
 }
-// 修仙境界文字標籤：境界數字 → 對應境界名（0=未踏入修行、1=練氣、2=築基、3=金丹、4=元嬰、5=化神、6=合體、7=大乘、8=渡劫/飛昇）
-const CULTIVATION_REALMS = ['未修行','練氣','築基','金丹','元嬰','化神','合體','大乘','渡劫','飛昇'];
+// 修仙境界：以「小境界」數字表示 0~33
+//   0=凡人
+//   1-4=煉氣（初/中/後/大圓滿）     壽元 120
+//   5-8=築基                         壽元 150
+//   9-12=金丹                        壽元 300
+//   13-16=元嬰                       壽元 600
+//   17-20=化神                       壽元 1200
+//   21-24=融合                       壽元 2000
+//   25-28=渡劫                       壽元 3500
+//   29-32=大乘                       壽元 5000
+//   33=飛昇（大乘圓滿，渡劫成功）    壽元無窮（神祇）
+const CULTIVATION_TIERS = [
+  { name:'凡人',     lifespan:120,   rank:'前' },
+  { name:'煉氣',     lifespan:120,   rank:'低階' },
+  { name:'築基',     lifespan:150,   rank:'低階' },
+  { name:'金丹',     lifespan:300,   rank:'中階' },
+  { name:'元嬰',     lifespan:600,   rank:'中階' },
+  { name:'化神',     lifespan:1200,  rank:'高階' },
+  { name:'融合',     lifespan:2000,  rank:'高階' },
+  { name:'渡劫',     lifespan:3500,  rank:'頂階' },
+  { name:'大乘',     lifespan:5000,  rank:'頂階' },
+  { name:'飛昇',     lifespan:Infinity, rank:'仙' },
+];
+const CULTIVATION_SUB = ['初','中','後','大圓滿'];   // 每大境界的 4 個小境界
+const CULTIVATION_PER_TIER = 4;
+// 數字範圍：0=凡人、1-4=煉氣、5-8=築基、9-12=金丹、13-16=元嬰、17-20=化神、
+//           21-24=融合、25-28=渡劫、29-32=大乘、33-36=大乘巔峰（渡劫中）、37=飛昇
+// 為簡化：33~36 一律視為「大乘巔峰（渡劫前夕/渡劫中）」；37=飛昇
+const CULTIVATION_MAX = 1 + (CULTIVATION_TIERS.length-1) * CULTIVATION_PER_TIER;   // 1 + 9*4 = 37
+//   但：0=凡人、1-36=九大境界小境界(每 4 階)、37=飛昇 → 共 38 個 distinct
+// 簡化最終版：CULTIVATION_MAX = 37
+// 對應：境界 % 4 == 0 且境界>0 → 大圓滿；境界=0 → 凡人；境界=37 → 飛昇
+// 提示詞要 AI 不要寫超過 37。
+// 數字 → 文字
+//   0=凡人、1-4=煉氣(初/中/後/大圓滿)、5-8=築基、9-12=金丹、13-16=元嬰、
+//   17-20=化神、21-24=融合、25-28=渡劫、29-32=大乘、33=飛昇
 function cultivationWord(n){
-  n = Math.max(0, Math.min(8, Math.floor(Number(n)||0)));
-  return CULTIVATION_REALMS[n];
+  n = Math.max(0, Math.min(CULTIVATION_MAX, Math.floor(Number(n)||0)));
+  if(n===0) return CULTIVATION_TIERS[0].name;                                // 凡人
+  if(n===CULTIVATION_MAX) return CULTIVATION_TIERS[CULTIVATION_TIERS.length-1].name;  // 飛昇
+  // 33-36 視為大乘巔峰（渡劫中），不分小階
+  if(n>=33) return '大乘巔峰(渡劫中)';
+  const tier = Math.floor((n-1) / CULTIVATION_PER_TIER) + 1;   // 1..8
+  const sub  = (n-1) % CULTIVATION_PER_TIER;                  // 0..3
+  return CULTIVATION_TIERS[tier].name + CULTIVATION_SUB[sub];
+}
+// 取得當前境界的壽元上限
+function cultivationLifespan(){
+  if(!gs || gs.realm.name!=='修仙境界') return gs?gs.realm.lifespan:78;
+  const n = Math.max(0, Math.min(CULTIVATION_MAX, Math.floor(gs.stats['境界']||0)));
+  if(n===0) return CULTIVATION_TIERS[0].lifespan;
+  if(n===CULTIVATION_MAX) return Infinity;
+  if(n>=33) return CULTIVATION_TIERS[8].lifespan;   // 大乘巔峰 → 5000
+  const tier = Math.floor((n-1) / CULTIVATION_PER_TIER) + 1;
+  return CULTIVATION_TIERS[tier].lifespan;
 }
 function healthWord(v){
   if (v>=85) return '硬朗康健'; if (v>=65) return '身體無恙'; if (v>=45) return '略有小恙';
@@ -829,7 +879,17 @@ function chapterPrompt(prevChoiceText){
   const threatLine = (gs.threat||0)>=8 ? `【暗流】主角因過往選擇已結下仇怨（${gs.threatNote||'有人記恨在心'}，威脅程度${levelWord(gs.threat)}）。可在劇情中讓這股敵意若隱若現（被跟蹤、收到威脅、暗中使絆），但是否釀成致命報復由遊戲擲骰決定，你不要擅自寫死主角。` : '';
   return `你是沉浸式人生模擬遊戲的敘事引擎。用繁體中文。
 【世界觀】${r.context}${mixDesc}
-【角色】${gs.name}（${genderLabel(gs.gender)}性），現在${gs.age}歲。所在世界壽命約${r.lifespan}年。
+【角色】${gs.name}（${genderLabel(gs.gender)}性），現在${gs.age}歲。所在世界壽命約 ${r.name==='修仙境界'?cultivationLifespan():r.lifespan} 年。
+【境界年齡表（修仙限定）】0=凡人、1-4=煉氣(初/中/後/大圓滿)、5-8=築基、9-12=金丹、13-16=元嬰、17-20=化神、21-24=融合、25-28=渡劫、29-32=大乘、33-36=大乘巔峰(渡劫中)、37=飛昇。
+　 壽元上限：凡人/煉氣=120、築基=150、金丹=300、元嬰=600、化神=1200、融合=2000、渡劫=3500、大乘=5000、飛昇=無窮。
+　 提示：境界應大致隨年齡成長（凡人 0 歲以上 12 歲前應在「凡人/煉氣初期」；150 歲前不太可能到「化神」以上；除非有奇遇/奪舍/轉世等合理事件，否則境界不能遠超該年齡的合理範圍）。修仙大境界跨越罕見，每一次大突破都是足以載入史冊的事件。
+【抉擇間隔・動態】根據當前年齡與境界，每次「重大抉擇」之間的日常小事件數量應合理：
+  - 凡人/煉氣（壽命 120 以下）：每次大抉擇間隔 1~3 年（日常快節奏）
+  - 築基/金丹（壽命 150~300）：每次大抉擇間隔 5~10 年
+  - 元嬰/化神（壽命 600~1200）：每次大抉擇間隔 20~50 年
+  - 融合/渡劫（壽命 2000~3500）：每次大抉擇間隔 50~150 年
+  - 大乘（壽命 5000）：每次大抉擇間隔 100~300 年
+  凡人世界則每次大抉擇間隔 1~3 年。一世內請大致遵循此節奏。
 【可見狀態】${shownStr}
 【隱藏狀態】${hiddenStr}
 　（這些是角色的天賦底蘊，旁人無法得知精確值，但會從其表現感受到。「超凡」級別的數值代表此人在該方面是世間頂尖乃至非人的存在，劇情中必須明確體現出這種碾壓性的天賦差距——例如智慧超凡者一眼看穿騙局、過目不忘、運籌帷幄；運氣超凡者屢屢逢凶化吉、撿到天大機緣。切勿把天賦超凡的人寫得跟普通人一樣平庸。）
@@ -846,7 +906,7 @@ ${healthLine}
 ${threatLine}
 ${gs.age===0?'【特別說明】角色剛出生，這是人生的起點。daily 應從嬰幼兒時期寫起（出生、普通家庭、牙牙學語、上幼稚園、童年點滴），年齡從 0 或 1 歲開始遞增。預設是一個再普通不過的家庭，按部就班地長大、升學。':''}
 請生成「一個人生章節」，包含：
-1. daily：接下來 2~5 年的日常小事（每則20~40字，生動具體，平實寫普通人的生活：上學、考試、打工、交友、戀愛、工作、瑣事）。年齡要從目前年齡往後遞增、合理。
+1. daily：請依上方「抉擇間隔・動態」的範圍生成日常小事（每則20~40字，生動具體，平實寫普通人的生活：上學、考試、打工、交友、戀愛、工作、瑣事）。凡人世界 2~5 年、修仙凡人/煉氣 1~3 年、築基/金丹 5~10 年、元嬰/化神 20~50 年、融合/渡劫 50~150 年、大乘 100~300 年。年齡要從目前年齡往後遞增、合理。
    - 每則可暗中微調隱藏數值（effects，範圍小 -5~+5）。
    - 其中「約一半」的日常小事可附帶 2 個輕量選項（opts），屬於無關緊要的生活小抉擇（例如早餐吃什麼、週末怎麼過、要不要回老同學訊息）。這些 opts 影響極小（effects 範圍 -2~+2，甚至可為空），每個 opt 要有一句簡短的 reply。沒有選項的日常就不要放 opts。
 2. major：一個需要玩家慎重抉擇的重大事件（場景描述70~120字），發生在這些日常之後。提供「正好4個」分量十足的選項。
@@ -957,7 +1017,8 @@ async function tickYears(fromAge, toAge){
     gs.years++;
     // 自然衰減：壯年後逐年加速
     const a = (fromAge||0)+i+1;
-    const ratio = a/r.lifespan;
+    const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
+    const ratio = a/lifeCap;
     let decay = 0.15 + Math.max(0, ratio-0.55)*7;   // 0.55倍壽命後明顯衰老
     if(gs.stats[hk]!==undefined) gs.stats[hk]=clamp(gs.stats[hk]-decay,0,120);
     // 純意外（與行為無關的橫禍）
@@ -1077,7 +1138,7 @@ function applyEffects(effects, silent){
 function clampShownCaps(){
   if(!gs || !gs.realm) return;
   if(gs.realm.name==='修仙境界' && gs.stats['境界']!==undefined){
-    gs.stats['境界']=clamp(gs.stats['境界'], 0, 8);
+    gs.stats['境界']=clamp(gs.stats['境界'], 0, CULTIVATION_MAX);
   }
   if(gs.stats['官品']!==undefined){   // 王朝 官品 0~9
     gs.stats['官品']=clamp(gs.stats['官品'], 0, 9);
@@ -1089,7 +1150,9 @@ function clampShownCaps(){
 function checkDeath(){
   const hk=healthKeyOf(gs.realm);
   if(gs.stats[hk]!==undefined && gs.stats[hk]<=0){ endLife(true,'illness'); return true; }
-  if(gs.age>=gs.realm.lifespan){ endLife(false,'old'); return true; }
+  // 修仙世界壽元依境界動態（凡人/煉氣 120、築基 150、金丹 300…大乘 5000）
+  const lifeCap = gs.realm.name==='修仙境界' ? cultivationLifespan() : gs.realm.lifespan;
+  if(gs.age>=lifeCap){ endLife(false,'old'); return true; }
   return false;
 }
 
@@ -1255,11 +1318,12 @@ async function endLife(earlyDeath, cause){
   const r=gs.realm;
   const moneyKey=r.moneyName; const wealth=gs.stats[moneyKey]||0;
   const ach = wealthAchievement(wealth, r);   // 財富成就 0~320（百萬≈120、千萬≈180、億≈240、十億≈300）
-  const ageRatio = clamp(gs.age/r.lifespan, 0, 1);
+  const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
+  const ageRatio = clamp(gs.age/lifeCap, 0, 1);
   // 魂魄（常用幣，較慷慨）：基礎 + 抉擇 + 財富成就 + 壽命
   let aCoin = 50 + gs.bigEvents*14 + ach + Math.round(ageRatio*50);
   aCoin = Math.min(aCoin, 4000);
-  // 道果（稀有幣）：依財富階層 + 聲望(身分地位) + 善終給予，無上限
+  // 道果（稀有幣）：依財富階層 + 聲望 + 善終，無上限
   let bCoin = 0;
   if(ach>=120) bCoin += 1;   // 達百萬（小有積蓄）
   if(ach>=180) bCoin += 1;   // 達千萬級富人
@@ -1271,7 +1335,11 @@ async function endLife(earlyDeath, cause){
   if(rep>=60)  bCoin += 1;    // 小有名望
   if(rep>=150) bCoin += 1;    // 一方人物
   if(rep>=300) bCoin += 1;    // 名動天下
-  if(!earlyDeath && gs.age>=r.lifespan*0.85) bCoin += 1;   // 善終
+  if(!earlyDeath && gs.age>=lifeCap*0.85) bCoin += 1;   // 善終
+  // 死亡年齡加成：年齡 ≥ 70 歲 → 額外 log3(年齡) 道果
+  if(gs.age >= 70){
+    bCoin += Math.floor(Math.log(gs.age) / Math.log(3));
+  }
   // 無上限（移除 cap）
   gs.aLifeEarned=aCoin;
 
