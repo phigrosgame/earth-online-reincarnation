@@ -196,6 +196,25 @@ function cultivationLifespan(){
   const tier = Math.floor((n-1) / CULTIVATION_PER_TIER) + 1;
   return CULTIVATION_TIERS[tier].lifespan;
 }
+
+// 人生成就值 0~100 → 文字標籤
+function lifeScoreLabel(s){
+  s = Math.round(s);
+  if(s<=20) return '清貧一生';
+  if(s<=40) return '普通人';
+  if(s<=60) return '小康之家';
+  if(s<=80) return '中產之上';
+  return '人生贏家';
+}
+function cultivationLifespan(){
+  if(!gs || gs.realm.name!=='修仙境界') return gs?gs.realm.lifespan:78;
+  const n = Math.max(0, Math.min(CULTIVATION_MAX, Math.floor(gs.stats['境界']||0)));
+  if(n===0) return CULTIVATION_TIERS[0].lifespan;
+  if(n===CULTIVATION_MAX) return Infinity;
+  if(n>=33) return CULTIVATION_TIERS[8].lifespan;   // 大乘巔峰 → 5000
+  const tier = Math.floor((n-1) / CULTIVATION_PER_TIER) + 1;
+  return CULTIVATION_TIERS[tier].lifespan;
+}
 function healthWord(v){
   if (v>=85) return '硬朗康健'; if (v>=65) return '身體無恙'; if (v>=45) return '略有小恙';
   if (v>=28) return '體弱多病'; if (v>=12) return '油盡燈枯'; return '命懸一線';
@@ -507,6 +526,7 @@ function initLife(realmId, gender, mixRealms, mixRandom){
     years: 0,             // 本世已過年數（純意外死亡用）
     career: null,         // 玩家選擇的職業方向（18/22 歲固定節點）
     careerChosenAt: null, // 已記錄選過職業的年齡，避免重複觸發
+    lifeScore: 0,          // 隱藏「人生成就值」0~100：抉擇+成就累積，結局時反映
     seed: Math.floor(Math.random()*1e9),
   };
 }
@@ -819,7 +839,157 @@ function beginLife(realmId,gender,mixRealms,mixRandom){
   document.getElementById('flow-container').innerHTML='';
   document.getElementById('scene-container').innerHTML='';
   document.getElementById('choices-container').innerHTML='';
-  nextChapter(true);
+  // 開局生成大綱 + 人物關係表（一次性 AI 呼叫，後續章節引用）
+  generateLifeOutline().then(()=> nextChapter(true));
+}
+
+// ── 新架構：開局 AI 生大綱 + 人物關係表 ──
+async function generateLifeOutline(){
+  if(!gs || !gs.alive) return;
+  const lifeNo = currentLifeNo();
+  // 若已有（同世重抽）就略過
+  if(save.outlines[lifeNo] && save.npcs[lifeNo]) return;
+  const r = gs.realm;
+  const prompt = `你是輪迴模擬器的「人生大綱設計師」。為以下角色設計一份**完整且具體**的人生大綱。
+【角色】${gs.name}（${genderLabel(gs.gender)}性），投生至「${r.name}」世界，從 0 歲活到壽元上限。${r.isChaos?`這是混世界，已混入世界：${gs.mixRealms.map(x=>REALMS[x].name).join('、')}${gs.mixRandom?' + 隨機世界':''}。`:''}
+【參考架構】
+- 凡人世界：6 階段（童年啟蒙 0~12 / 青春求學 13~22 / 初入社會 23~30 / 築巢期 31~45 / 承重期 46~60 / 晚年 61~臨終）
+- 修仙世界：分境界（煉氣→築基→金丹→元嬰→化神→融合→渡劫→大乘→飛昇）
+- 豪門/王朝/神明：依世界觀自訂 3~5 階段
+
+【請生成】
+1. \`phases\`：3~6 個階段。每個含：ageRange（如 "0~12"）、theme（一句話主題）、keyEvents（3~6 個關鍵事件節點，每個含 age/name/type：milestone=人生里程碑 / choice=重大抉擇 / tragedy=可能發生的悲劇）。
+2. \`npcs\`：5~8 個此世重要的 NPC，含：name（具體中文姓名）、identity（身份如「父親/摯友/師父/仇敵」）、firstMet（第一次出現的年齡）、relation（-100~100，0=中性）、note（一句話備註）。
+3. 所有地點、人名、宗門、城市、技能都**給具體名稱**（如「天瀾城/林家/青雲宗/太荒吞天訣」），不要寫「某城/某人」。
+
+只輸出 JSON：
+{
+ "phases":[{"ageRange":"0~12","theme":"...","keyEvents":[{"age":5,"name":"...","type":"milestone"}]}],
+ "npcs":[{"name":"...","identity":"...","firstMet":5,"relation":50,"note":"..."}]
+}`;
+  try {
+    const raw = await callAI(prompt, 4096);
+    const data = parseJSON(raw);
+    if(data && Array.isArray(data.phases)){
+      save.outlines[lifeNo] = {
+        realm: r.name, name: gs.name, gender: gs.gender,
+        phases: data.phases, createdAt: Date.now()
+      };
+      const npcs = Array.isArray(data.npcs) ? data.npcs : [];
+      save.npcs[lifeNo] = {};
+      npcs.forEach((n,i)=>{
+        const id = 'npc_' + i;
+        save.npcs[lifeNo][id] = {
+          name: String(n.name||'匿名').slice(0,20),
+          identity: String(n.identity||'').slice(0,30),
+          firstMet: Number(n.firstMet)||0,
+          relation: clamp(Number(n.relation)||0, -100, 100),
+          note: String(n.note||'').slice(0,80)
+        };
+      });
+      persist();
+      if(typeof showToast==='function') showToast(`📜 大綱生成：${data.phases.length} 階段 + ${npcs.length} 個 NPC`);
+      console.log('%c[大綱] 第'+lifeNo+'世已生成 '+data.phases.length+' 階段 + '+npcs.length+' 個 NPC','color:#a99ff7');
+    } else {
+      console.warn('[大綱] AI 回傳無效，使用空大綱');
+    }
+  } catch(e){
+    console.error('[大綱] 生成失敗：', e);
+  }
+}
+// 取得當前大綱文字（給 AI 提示詞用）
+function getOutlineText(){
+  const lifeNo = currentLifeNo();
+  const o = save.outlines[lifeNo];
+  if(!o) return '';
+  let s = `\n【本世人生大綱（已生成，請嚴格遵守關鍵事件節點的年齡和主題；可豐富細節但不要偏離）】`;
+  o.phases.forEach((p,i)=>{
+    s += `\n  階段 ${i+1}（${p.ageRange}）：${p.theme}`;
+    if(Array.isArray(p.keyEvents)){
+      p.keyEvents.forEach(e=>{ s += `\n    - ${e.age}歲【${e.type}】${e.name}`; });
+    }
+  });
+  return s;
+}
+// 取得當前 NPC 表文字（給 AI 提示詞用）
+function getNpcText(){
+  const lifeNo = currentLifeNo();
+  const npcs = save.npcs[lifeNo];
+  if(!npcs || !Object.keys(npcs).length) return '';
+  let s = `\n【本世人物關係表（重要 NPC，請優先重訪這些角色；互動後其關係值會更新）】`;
+  Object.entries(npcs).forEach(([id,n])=>{
+    s += `\n  - ${n.name}（${n.identity}，關係 ${n.relation}）: ${n.note}`;
+  });
+  s += `\n  提示：與已有 NPC 互動時，請用「記住並延續」方式呈現（他們的過往會影響今日），並透過新事件緩慢調整關係值（正向或負向）。`;
+  return s;
+}
+// 更新 NPC 關係值（供章節生成時內嵌呼叫，預留介面；本版先用簡化版）
+function adjustNpc(name, delta, newNote){
+  const lifeNo = currentLifeNo();
+  const npcs = save.npcs[lifeNo];
+  if(!npcs) return;
+  const found = Object.values(npcs).find(n=>n.name===name);
+  if(found){
+    found.relation = clamp(found.relation + delta, -100, 100);
+    if(newNote) found.note = String(newNote).slice(0,80);
+    persist();
+  }
+}
+
+// ── 模板庫（任務 16 的提示詞引導；runtime 仍由 AI 自由填具體名）──
+const TEMPLATES = {
+  mortal: [
+    '【家庭】父母/伴侶/孩子生病，你[請假照顧/花錢請護工/自己扛著]…',
+    '【家庭】家族聚會，親戚炫耀孩子成績，你[附和/沉默/轉移話題]…',
+    '【職場】上司交辦緊急專案，你[加班/推掉/找同事幫忙]…',
+    '【職場】新同事[熱情/冷淡/敵視]你…',
+    '【社交】朋友約聚會，你[赴約/推辭/帶家人]…',
+    '【社交】同學會遇見[初戀/死對頭/多年未見同桌]…',
+    '【經濟】看中[理財/投資]機會，風險高，你[投/不投/投小部分]…',
+    '【健康】健檢報告[血糖/血壓/血脂]偏高，醫師建議[運動/吃藥/戒口]…',
+  ],
+  cultivator: [
+    '【宗門】外門弟子[挑釁/求助/結交]，涉及資源/名額之爭…',
+    '【修煉】閉關衝擊瓶頸，靈氣暴走/頓悟/走火入魔…',
+    '【機緣】發現前人洞府/古傳承/奇珍異草…',
+    '【敵對】魔修/邪修來犯，宗門或同伴遭劫…',
+    '【道心】斬斷塵緣、心魔試煉、執念抉擇…',
+  ],
+  rich: [
+    '【家族】家族會議討論[繼承/分家/投資/聯姻]…',
+    '【商戰】競爭對手[挖角/抄襲/狙擊]，你[反擊/合縱/退讓]…',
+    '【社交】上流晚宴，[敵對家族/政治人物/名媛]的試探…',
+  ],
+  noble: [
+    '【朝堂】[帝王/宰相/政敵]下旨/設局，你[奉旨/抗命/周旋]…',
+    '【戰場】敵軍壓境，你[出戰/守城/求援]…',
+    '【江湖】刺客/俠客/[武林高手]上門/路過，捲入恩怨…',
+  ],
+  immortal: [
+    '【神戰】諸神博弈，[敵神/盟友]前來議事/挑戰…',
+    '【信仰】信徒暴增/叛教，地盤動盪…',
+    '【法則】天地震動，[新法則] 降臨，需要抉擇…',
+  ],
+  chaos: [
+    '【混沌】現代都市一夜靈氣復甦，你[覺醒/異變/失憶]…',
+    '【跨界】王朝戰場出現現代武器，[神/魔/特工]介入…',
+  ],
+};
+function getTemplateHint(r, gs){
+  const key = r.id;
+  let list = TEMPLATES[key] || TEMPLATES.mortal;
+  // 混世界：合併多個世界的模板
+  if(r.isChaos){
+    const seen = new Set();
+    const merged = [];
+    [key, ...(gs.mixRealms||[]).map(x=>REALMS[x]?.id)].forEach(k=>{
+      const arr = TEMPLATES[k] || TEMPLATES.mortal;
+      arr.forEach(t=>{ if(!seen.has(t)){ seen.add(t); merged.push(t); } });
+    });
+    list = merged;
+  }
+  if(!list || !list.length) return '';
+  return `\n【參考事件模板庫（可自由改編，優先以「本世大綱」+「人物表」為主）】\n  - ${list.join('\n  - ')}`;
 }
 function enterGameScreen(){
   const r=gs.realm;
@@ -877,6 +1047,10 @@ function chapterPrompt(prevChoiceText){
   const hk=healthKeyOf(r);
   const toneLine = lifeToneLine();
   const setbackLine = `目前這一生已遭遇重大挫折 ${gs.setbacks||0} 次。重大挫折（如重病、破產、親人離世、事業崩盤、牢獄之災）必須非常稀少：一輩子大約只發生 1~3 次，且每個章節出現的機率很低（約一兩成以下）。${(gs.setbacks||0)>=3?'此生已達上限，請勿再安排重大挫折，讓人生平穩推進。':'若這個章節不是適合的時機，就不要安排重大挫折，維持平凡日常即可。'}`;
+  // 注入開局生成的大綱與人物表
+  const outlineText = getOutlineText();
+  const npcText = getNpcText();
+  const templateHint = getTemplateHint(r, gs);
   const hpVal = gs.stats[hk];
   const healthLine = (hpVal!==undefined && hpVal<45) ? `【健康提醒】主角目前身體狀態「${healthWord(hpVal)}」。請在 daily 中自然透出病徵（咳嗽、易疲倦、白髮、舊疾發作、就醫等），讓玩家感覺到健康在走下坡。` : '';
   const threatLine = (gs.threat||0)>=8 ? `【暗流】主角因過往選擇已結下仇怨（${gs.threatNote||'有人記恨在心'}，威脅程度${levelWord(gs.threat)}）。可在劇情中讓這股敵意若隱若現（被跟蹤、收到威脅、暗中使絆），但是否釀成致命報復由遊戲擲骰決定，你不要擅自寫死主角。` : '';
@@ -893,7 +1067,7 @@ function chapterPrompt(prevChoiceText){
   - 融合/渡劫（壽命 2000~3500）：每次大抉擇間隔 50~150 年
   - 大乘（壽命 5000）：每次大抉擇間隔 100~300 年
   凡人世界則每次大抉擇間隔 1~3 年。一世內請大致遵循此節奏。
-【可見狀態】${shownStr}
+【可見狀態】${shownStr}${outlineText}${npcText}${templateHint}
 【隱藏狀態】${hiddenStr}
 　（這些是角色的天賦底蘊，旁人無法得知精確值，但會從其表現感受到。「超凡」級別的數值代表此人在該方面是世間頂尖乃至非人的存在，劇情中必須明確體現出這種碾壓性的天賦差距——例如智慧超凡者一眼看穿騙局、過目不忘、運籌帷幄；運氣超凡者屢屢逢凶化吉、撿到天大機緣。切勿把天賦超凡的人寫得跟普通人一樣平庸。）
 【攜帶詞條】
@@ -1241,10 +1415,11 @@ async function resolveChoice(choiceText, c){
   const staked = !!(c.risky || c.gamble);
   let finalOutcome = c.outcome||'';
   let fatal=false, fatalCause='';
+  let tier=null;   // 骰子等級（用於成就值累積）
 
   if(staked){
     // 1) 程式擲骰決定四級結果
-    const {tier} = rollTier(c);
+    const {tier: t} = rollTier(c); tier = t;
     // 2) 冒險(risky)且慘敗 → 可能當場橫死（非自然死亡，由情境決定）
     if(c.risky && tier==='disaster'){
       const danger = c.danger||'mid';
@@ -1266,6 +1441,11 @@ async function resolveChoice(choiceText, c){
   // 與行為無關之外：本章報復橫死判定（高威脅時）
   if(!fatal && rollRetaliation()){ fatal=true; fatalCause='retaliation'; gs.stats[hk]=0;
     finalOutcome += `${finalOutcome?'　':''}${retaliationFlavor()}`; }
+  // 人生成就值累積（依骰子等級）
+  if(!fatal){
+    const td = {crit:6, win:3, fail:-1, disaster:-3}[tier] || 0;
+    gs.lifeScore = clamp((gs.lifeScore||0) + td + (staked?0:1), 0, 100);
+  }
 
   addFlowMajor(gs.age, scene, choiceText, finalOutcome);
   document.getElementById('scene-container').innerHTML='';
@@ -1323,10 +1503,12 @@ async function endLife(earlyDeath, cause){
   const ach = wealthAchievement(wealth, r);   // 財富成就 0~320（百萬≈120、千萬≈180、億≈240、十億≈300）
   const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
   const ageRatio = clamp(gs.age/lifeCap, 0, 1);
-  // 魂魄（常用幣，較慷慨）：基礎 + 抉擇 + 財富成就 + 壽命
-  let aCoin = 50 + gs.bigEvents*14 + ach + Math.round(ageRatio*50);
+  // 人生成就值（隱藏 0~100，結局才顯示）
+  const ls = Math.round(gs.lifeScore||0);
+  // 魂魄（常用幣，較慷慨）：基礎 + 抉擇 + 財富成就 + 壽命 + 成就值×2
+  let aCoin = 50 + gs.bigEvents*14 + ach + Math.round(ageRatio*50) + ls*2;
   aCoin = Math.min(aCoin, 4000);
-  // 道果（稀有幣）：依財富階層 + 聲望 + 善終，無上限
+  // 道果（稀有幣）：依財富階層 + 聲望 + 善終 + 成就值，無上限
   let bCoin = 0;
   if(ach>=120) bCoin += 1;   // 達百萬（小有積蓄）
   if(ach>=180) bCoin += 1;   // 達千萬級富人
@@ -1338,6 +1520,11 @@ async function endLife(earlyDeath, cause){
   if(rep>=60)  bCoin += 1;    // 小有名望
   if(rep>=150) bCoin += 1;    // 一方人物
   if(rep>=300) bCoin += 1;    // 名動天下
+  // 成就值 0~100：21/41/61/81 為分階，分階即 +1 道果
+  if(ls>=21) bCoin += 1;      // 普通人
+  if(ls>=41) bCoin += 1;      // 小康之家
+  if(ls>=61) bCoin += 1;      // 中產之上
+  if(ls>=81) bCoin += 1;      // 人生贏家
   if(!earlyDeath && gs.age>=lifeCap*0.85) bCoin += 1;   // 善終
   // 死亡年齡加成：年齡 ≥ 70 歲 → 額外 log3(年齡) 道果
   if(gs.age >= 70){
@@ -1353,6 +1540,7 @@ async function endLife(earlyDeath, cause){
     lifeNo: currentLifeNo(),
     realm:r.name, realmId:gs.realmId, name:gs.name, gender:gs.gender, age:gs.age,
     earlyDeath, cause, aCoin, bCoin, summary,
+    lifeScore: gs.lifeScore||0,
     shown:r.shown.map(s=>({name:s,val:fmtMoney(gs.stats[s],s,r)})),
     log:gs.history.map(h=>({age:h.age,choice:h.choice,outcome:h.outcome})),
     flow:gs.flow.slice(-40),
@@ -1366,6 +1554,7 @@ async function endLife(earlyDeath, cause){
   document.getElementById('end-rewards').innerHTML=`
     <div class="reward-row"><span class="reward-label">享年</span><span class="reward-val">${gs.age}歲</span></div>
     <div class="reward-row"><span class="reward-label">重大抉擇</span><span class="reward-val">${gs.bigEvents} 次</span></div>
+    <div class="reward-row"><span class="reward-label">人生成就值</span><span class="reward-val" style="color:var(--gold)">${Math.round(gs.lifeScore||0)} / 100 <span style="font-size:11px;color:var(--text3)">${lifeScoreLabel(gs.lifeScore||0)}</span></span></div>
     ${r.shown.map(s=>`<div class="reward-row"><span class="reward-label">${s}</span><span class="reward-val">${fmtMoney(gs.stats[s],s,r)}</span></div>`).join('')}
     <div class="reward-row" style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px"><span class="reward-label">獲得</span><span class="reward-val" style="color:var(--acoin)">🔹 ${aCoin} 魂魄${bCoin?`　🔸 ${bCoin} 道果`:''}</span></div>`;
   document.getElementById('end-btns').innerHTML=`<button class="end-btn" onclick="backToHub()">返回轉世所</button><button class="end-btn primary" onclick="reincarnate()">立即輪迴 →</button>`;
@@ -1394,6 +1583,7 @@ function autoSaveActive(){
     chapter:gs.chapter, pendingMajor:gs.pendingMajor, bigEvents:gs.bigEvents, setbacks:gs.setbacks,
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
+    lifeScore:gs.lifeScore,
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1406,6 +1596,7 @@ function resumeLife(){
     chapter:L.chapter||0, pendingMajor:L.pendingMajor, branchCache:null, choosing:false,
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
+    lifeScore:L.lifeScore||0,
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   // 重建畫面
