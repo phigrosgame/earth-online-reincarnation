@@ -12,7 +12,10 @@ const DEFAULT_SAVE = {
   inventory: {},               // { traitId: {count, level, equipped} }
   baseTalents: {},             // 魂魄轉化的永久基礎數值 { statKey: level }
   lifeRecords: [],
-  activeLife: null             // 中途存檔（本世完整狀態）
+  activeLife: null,            // 中途存檔（本世完整狀態）
+  // 新架構：每世開局由 AI 生成「人生大綱」+「人物關係網」，存這裡供後續章節引用
+  outlines: {},                // { lifeNo: { realm, name, phases:[{ageRange, theme, keyEvents:[{age,name,type}]}], createdAt } }
+  npcs: {}                     // { lifeNo: { npcId: { name, identity, firstMet, relation(-100~100), note } } }
 };
 let save = loadSave();
 function loadSave() {
@@ -1347,6 +1350,7 @@ async function endLife(earlyDeath, cause){
   const summary = await deathSummary(earlyDeath, cause);
   save.aCoin+=aCoin; save.bCoin+=bCoin;
   save.lifeRecords.push({
+    lifeNo: currentLifeNo(),
     realm:r.name, realmId:gs.realmId, name:gs.name, gender:gs.gender, age:gs.age,
     earlyDeath, cause, aCoin, bCoin, summary,
     shown:r.shown.map(s=>({name:s,val:fmtMoney(gs.stats[s],s,r)})),
@@ -1380,9 +1384,11 @@ function backToHub(){ document.getElementById('end-overlay').style.display='none
 function reincarnate(){ document.getElementById('end-overlay').style.display='none'; const rid=gs.realmId; backToHub(); startGame(rid); }
 
 // ── 中途存檔 / 續玩 ──
+function currentLifeNo(){ return (save.lifeRecords?.length||0) + 1; }
 function autoSaveActive(){
   if(!gs || !gs.alive) return;
   save.activeLife = {
+    lifeNo: currentLifeNo(),
     realmId:gs.realmId, gender:gs.gender, name:gs.name, age:gs.age,
     stats:gs.stats, traits:gs.traits, history:gs.history, flow:gs.flow,
     chapter:gs.chapter, pendingMajor:gs.pendingMajor, bigEvents:gs.bigEvents, setbacks:gs.setbacks,
@@ -1489,6 +1495,36 @@ function setTrait(id, level){
 }
 window.setTalent = setTalent;
 window.setTrait = setTrait;
+
+// 一鍵重開：清掉所有 localStorage 存檔，回到預設標題畫面
+// 用法：reset()   或   reset('keep')  →  保留代幣/詞條只重生中段
+function reset(mode){
+  try {
+    if(mode==='keep'){
+      // 軟重置：保留 aCoin/bCoin/inventory/baseTalents/ownedRealms/carryCap/outlines/npcs
+      // 清掉中途存檔 + 當前世
+      save.activeLife = null;
+      try{ if(typeof gs!=='undefined' && gs){ gs.alive=false; } }catch(e){}
+      if(typeof closeAllModals==='function') closeAllModals();
+      try{ document.getElementById('end-overlay').style.display='none'; }catch(e){}
+      try{ document.getElementById('game').classList.remove('active'); document.getElementById('hub').classList.add('active'); }catch(e){}
+      try{ if(typeof renderHub==='function') renderHub(); }catch(e){}
+      persist();
+      const msg='🧹 已軟重置（中段清空、代幣詞條保留）';
+      if(typeof showToast==='function') showToast(msg);
+      console.log('%c'+msg,'color:#ffcf5b;font-weight:bold');
+      return { mode:'keep' };
+    }
+    // 硬重置：刪掉整個存檔
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  } catch(e){
+    console.error('reset 失敗：', e);
+    return { error: String(e) };
+  }
+}
+window.reset = reset;
+function closeAllModals(){ document.querySelectorAll('.modal-overlay.show').forEach(el=>el.classList.remove('show')); }
 
 // ── init ──
 renderHub();
