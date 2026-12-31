@@ -1076,6 +1076,7 @@ function chapterPrompt(prevChoiceText){
 　（這些是角色的天賦底蘊，旁人無法得知精確值，但會從其表現感受到。「超凡」級別的數值代表此人在該方面是世間頂尖乃至非人的存在，劇情中必須明確體現出這種碾壓性的天賦差距——例如智慧超凡者一眼看穿騙局、過目不忘、運籌帷幄；運氣超凡者屢屢逢凶化吉、撿到天大機緣。切勿把天賦超凡的人寫得跟普通人一樣平庸。）
 【攜帶詞條】
   ${traitDesc}
+${realmLine()}
 【近期重大經歷】${recentBig}
 【上一個選擇】${prevChoiceText||'（人生剛開始）'}
 
@@ -1160,6 +1161,7 @@ async function nextChapter(first, prevChoiceText){
   sceneCont.innerHTML='';
   choicesCont.innerHTML=`<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運正在編織你的人生…</div>`;
 
+  if(!first) cultivate(3);
   const data = parseJSON(await callAI(chapterPrompt(prevChoiceText)));
   if(stale()) return;
   if(!data || !data.major || !data.major.choices){
@@ -1210,7 +1212,7 @@ function cultivate(years){
   if(before>=CULTIVATION_MAX) return;
   const tier=Math.floor(Math.max(0,before-1)/CULTIVATION_PER_TIER);
   gs.cultP=(gs.cultP||0) + years*0.5*Math.pow(avg/100,2)/(1+tier*0.25);
-  const up=Math.min(Math.floor(gs.cultP), 8, CULTIVATION_MAX-before);   // 一次最多跳兩個大境界
+  const up=Math.min(Math.floor(gs.cultP), CULTIVATION_PER_TIER, CULTIVATION_MAX-before);   // 一次最多一個大境界
   if(up<=0) return;
   gs.cultP-=Math.floor(gs.cultP);
   gs.stats['境界']=before+up;
@@ -1236,7 +1238,6 @@ async function tickYears(fromAge, toAge){
     }
     if(gs.stats[hk]!==undefined && gs.stats[hk]<=0){ endLife(true,'aging'); return true; }
   }
-  cultivate(yrs);
   renderStats();
   return false;
 }
@@ -1333,7 +1334,7 @@ async function showMajor(mj){
     if(lv('heaven_eye') && (c.risky||c.gamble)){
       const key=(c.key&&gs.stats[c.key]!==undefined)?c.key:'運氣';
       const pen={low:0.05,mid:0.12,high:0.22}[c.danger]||0;
-      const s=clamp(0.12+(gs.stats[key]??40)*0.0065+(gs.stats['運氣']??40)*0.003-pen,0.06,0.92);
+      const s=clamp(0.12+(gs.stats[key]??40)*0.0065+(gs.stats['運氣']??40)*0.003-pen+(gs.realm.name==='修仙境界'?(gs.stats['境界']||0)*0.01:0),0.06,0.97);
       hint+=`<div class="choice-hint hint-gate">🌀 天眼：成功約 ${Math.round(s*100)}%</div>`;
     }
     if(c.fate) hint+=`<div class="choice-hint hint-gate">🔮 前世記憶：這一步會「${TIER_LABEL[c.fate.tier]}」${c.fate.die?'，而且會死':''}</div>`;
@@ -1395,6 +1396,18 @@ async function pickCustom(){
   await resolveChoice(txt, c);
 }
 // 裁定與描寫都要知道角色有哪些詞條，否則能力形同不存在
+function realmLine(){
+  if(!gs || gs.realm.name!=='修仙境界') return '';
+  const n=gs.stats['境界']||0;
+  const scale = n>=37 ? '已飛昇為仙。舞台是仙界：仙庭、古神、開闢洞天、干預下界。'
+    : n>=33 ? '大乘巔峰，天劫將至。本章的重大事件必須是渡劫飛昇（含心魔、仇敵趁劫出手）。'
+    : n>=29 ? '大乘期，一界頂尖。宗門老祖要向你行禮，凡人視你如神明；事件是界域之爭、上古秘境、天道異變。'
+    : n>=21 ? '融合、渡劫期，一方霸主。事件是宗門存亡、妖王、秘境爭奪。'
+    : n>=13 ? '元嬰、化神期，一方高人。事件是宗門大事、一城安危、高階法寶。'
+    : n>=5 ? '築基、金丹期，已非凡人。事件是宗門入門、斬妖、拍賣、同階爭鋒。'
+    : '凡人或煉氣初學。';
+  return `【目前境界：${cultivationWord(n)}】${scale}\n事件規模、敵人層級、旁人態度、你能做到的事都必須符合這個境界。遠低於你的敵人不可能威脅你；即使沿用舊場景，也要寫出境界的碾壓。不管年紀多小都一樣。`;
+}
 function traitBrief(){
   const list=[...(gs.traits||[])].sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
   return list.length ? list.map(t=>`${t.name}Lv.${t.level||1}${t.trigger&&(t.rarity==='UR'||t.rarity==='SSR')?'（'+t.trigger+'）':''}`).join('、') : '無';
@@ -1408,6 +1421,7 @@ async function judgeCustom(actionText){
 此刻場景：${gs.pendingMajor.scene}
 玩家選擇自由行動：「${actionText}」
 攜帶詞條：${traitBrief()}
+${realmLine()}
 ${OBEY}
 已經發生、必須記得的事：${(gs.facts||[]).slice(-12).join('；')||'尚無'}
 玩家可以做任何事，世界可以長出新的人物、地點、機會（出國、開公司、報警都可以）。不要因為場景沒提到就敷衍或說做不到；缺條件就讓他往那個目標推進一步。
@@ -1434,7 +1448,7 @@ function rollTier(c){
   const luck = gs.stats['運氣'] ?? 40;
   // 成功基準：受主導數值與運氣影響；danger 越高越難成功
   const dangerPenalty = {low:0.05, mid:0.12, high:0.22}[c.danger] || 0;
-  let succ = clamp(0.12 + stat*0.0065 + luck*0.003 - dangerPenalty, 0.06, 0.92);
+  let succ = clamp(0.12 + stat*0.0065 + luck*0.003 - dangerPenalty + (gs.stats['境界']&&r.name==='修仙境界'?gs.stats['境界']*0.01:0), 0.06, 0.97);
   const x = Math.random();
   const critP = succ*0.22;
   const winP  = succ;
@@ -1562,6 +1576,7 @@ async function narrateTiered(choiceText, c, tier, fatal, fatalCause){
 場景：${gs.pendingMajor.scene}
 玩家的選擇：「${choiceText}」
 攜帶詞條：${traitBrief()}
+${realmLine()}
 ${OBEY}
 ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功，回報要明顯大於一般選擇。':''}不寫任何性內容，也不描寫自殘或自殺。
 【骰子已判定結果等級】${tierDesc}${deathLine}
