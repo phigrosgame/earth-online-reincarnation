@@ -1204,6 +1204,7 @@ ${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」
 - 若這個 major 是一次重大挫折，請在 major 加上 "setback":true（遵守上面的挫折節制）。
 - 【選項自由，不可套公式】4 個選項要依「這個場景」發想，方向彼此很不同（可以是求助、欺瞞、離開、結盟、創造新機會、什麼都不做、做出人意料的事）。gamble / risky / makesEnemy 只在行動本身真的符合時才標：可能 0 個，也可能 3 個，順序隨意。不要每次都「穩、賭、險、結仇」各一個。
 - 只有「做了之後會改變往後命運」的選項（滅門、叛出、結盟、離開、得罪大人物…）加 "shift":true，日常小事不要加。
+- 跟人較量的選項另加 "gamble":true、"target":"對手名稱"、"targetRealm":對手境界數字（${REALM_SCALE}）。
 - 危險或得罪人的選項不代表壞事，往往有別處拿不到的回報。
 - 至少 1 個選項要用到角色的詞條或這一生累積的人事物（若有）。
 - 不寫任何性內容，也不描寫自殘或自殺。
@@ -1552,10 +1553,11 @@ ${OBEY}
 - 若是「成敗未定」的行動（創業、投資、打官司、表白、比試、賭一把…），設 "gamble":true 並用 "key" 指出主導成敗的隱藏數值名。成敗交給遊戲擲骰，你不要假定成功，outcome 只寫中性的「嘗試去做」。
 - 若是「危及生命/身體」的冒險，設 "risky":true 與 "danger"（low/mid/high）。
 - 若會得罪危險人物，設 "makesEnemy":true 與 "enemyNote"。
+- 若是跟某人或某群人較量（打、殺、搶、威壓、鬥法），設 "gamble":true、"target":"對手名稱"、"targetRealm":對手中最強者的境界數字。${REALM_SCALE}。
 - 若只是平常行動，直接給 effects 與 outcome 結果即可。
 - 這件事會改變往後命運（人死、勢力覆滅、離開、結下大仇或大緣）才設 "shift":true，日常小事 false。
 普通人不可能因單一行動一步登天暴富。effects 鍵須為：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":"","shift":false}`;
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":"","shift":false,"target":"","targetRealm":null}`;
   const d=await askWithFiles(prompt, 1024, actionText);
   return d || {effects:{}, outcome:'你的選擇沒有激起太多波瀾。'};
 }
@@ -1571,6 +1573,8 @@ function rollTier(c){
   // 成功基準：受主導數值與運氣影響；danger 越高越難成功
   const dangerPenalty = {low:0.05, mid:0.12, high:0.22}[c.danger] || 0;
   let succ = clamp(0.12 + stat*0.0065 + luck*0.003 - dangerPenalty + (gs.stats['境界']&&r.name==='修仙境界'?gs.stats['境界']*0.01:0), 0.06, 0.97);
+  const foe=targetRealm(c);   // 有對手時，境界差距才是主因：差一個大境界（4級）約 ±32%
+  if(foe!==null) succ=clamp(0.5 + ((gs.stats['境界']||0)-foe)*0.08 + (luck-50)*0.001 - dangerPenalty, 0.03, 0.99);
   const x = Math.random();
   const critP = succ*0.22;
   const winP  = succ;
@@ -1617,12 +1621,30 @@ function fileIndex(){
   });
   return f;
 }
+const REALM_SCALE='境界用數字：0凡人,1-4煉氣,5-8築基,9-12金丹,13-16元嬰,17-20化神,21-24融合,25-28渡劫,29-32大乘,37仙';
+// 每個人都有境界，但第一次用到才決定，決定後記在他的卡上
+function targetRealm(c){
+  if(gs.realm.name!=='修仙境界') return null;
+  const name=String(c.target||'').trim().slice(0,20); if(!name) return null;
+  const f=fileIndex();
+  if(Object.prototype.hasOwnProperty.call(f,name) && Number.isFinite(f[name].realm)) return f[name].realm;
+  const n=Number(c.targetRealm);
+  if(c.targetRealm===undefined || c.targetRealm===null || c.targetRealm==='' || !Number.isFinite(n)) return null;
+  const v=clamp(Math.round(n),0,CULTIVATION_MAX);
+  f[name]={type:'人物', notes:[], ...(Object.prototype.hasOwnProperty.call(f,name)?f[name]:{}), t:Date.now(), realm:v};
+  return v;
+}
+function foeLine(c){
+  const v=targetRealm(c); if(v===null) return '';
+  return `【對手】${c.target}，境界${cultivationWord(v)}；你是${cultivationWord(gs.stats['境界']||0)}。交手的過程必須符合這個差距。`;
+}
 function fileText(name){
   const c=fileIndex()[name];
   const npc=Object.values(save.npcs[currentLifeNo()]||{}).find(n=>n.name===name);
   const seen=(gs.flow||[]).map(x=>x.text||`${x.choice||''} → ${x.outcome||''}`)
     .map((s,i)=>({s,age:gs.flow[i].age})).filter(x=>x.s.includes(name)).slice(-8);
-  return `◆${name}（${c.type}${npc?`，關係 ${npc.relation}`:''}）\n  紀錄：${c.notes.join('；')}`
+  const realm=gs.realm.name!=='修仙境界'||c.type!=='人物' ? '' : Number.isFinite(c.realm) ? `，境界${cultivationWord(c.realm)}` : '，境界未定（用到時依身份決定，並在 cards 回報 realm）';
+  return `◆${name}（${c.type}${realm}${npc?`，關係 ${npc.relation}`:''}）\n  紀錄：${c.notes.join('；')}`
     +(seen.length?`\n  相關經過：${seen.map(x=>`${x.age}歲 ${x.s.slice(0,80)}`).join('／')}`:'');
 }
 function saveCards(cards){
@@ -1630,9 +1652,11 @@ function saveCards(cards){
   const f=fileIndex();
   cards.slice(0,8).forEach(c=>{
     const name=String(c&&c.name||'').trim().slice(0,20), note=String(c&&c.note||'').trim().slice(0,60);
-    if(!name||!note) return;
+    const realm=c.realm===undefined||c.realm===null||c.realm===''||!Number.isFinite(Number(c.realm)) ? null : clamp(Math.round(Number(c.realm)),0,CULTIVATION_MAX);
+    if(!name||(!note&&realm===null)) return;
     const old=Object.prototype.hasOwnProperty.call(f,name) ? f[name] : {type:String(c.type||'其他').slice(0,6), notes:[]};
-    f[name]={...old, t:Date.now(), notes:old.notes.concat(`${gs.age}歲：${note}`).slice(-12)};
+    f[name]={...old, t:Date.now(), notes:note ? old.notes.concat(`${gs.age}歲：${note}`).slice(-12) : old.notes};
+    if(realm!==null) f[name].realm=realm;
   });
 }
 // 回傳解析好的 JSON。AI 回 {"need":[名字]} 時，把那幾張卡附上再問一次（只多這一次）
@@ -1643,7 +1667,8 @@ async function askWithFiles(prompt, maxTokens, hint=''){
   const base=prompt
     +(names.length?`\n【資料夾目錄】${names.map(n=>`${n}(${f[n].type})`).join('、')}`:'')
     +(named.length?`\n【已調出的資料】\n${named.map(fileText).join('\n')}`:'')
-    +`\n輸出的 JSON 最外層另加 "cards":[{"name":"名字","type":"人物|地點|勢力|物品","note":"這次發生的事或變化(40字內)"}]，只記重要的，沒有就 []。`;
+    +`\n輸出的 JSON 最外層另加 "cards":[{"name":"名字","type":"人物|地點|勢力|物品","note":"這次發生的事或變化(40字內)"}]，只記重要的，沒有就 []。`
+    +(gs.realm.name==='修仙境界' ? `\n人物的境界只在這次用得到（交手、威壓、拜師…）時才在該人的 cards 加 "realm"。${REALM_SCALE}。` : '');
   const ask=names.length>named.length ? `\n若必須知道目錄裡某項的詳細經過才寫得對，就「只」輸出 {"need":["名字"]}（最多5個），系統會把資料給你；不需要就直接照格式寫。` : '';
   let d=parseJSON(await callAI(base+ask, maxTokens));
   if(d && Array.isArray(d.need) && me===gs){
@@ -1753,6 +1778,7 @@ ${personaBlock()}
 ${realmLine()}
 ${OBEY}
 ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功，回報要明顯大於一般選擇。':''}不寫任何性內容，也不描寫自殘或自殺。
+${foeLine(c)}
 【骰子已判定結果等級】${tierDesc}${deathLine}
 請「嚴格依照上述判定的結果等級」生成這次選擇的後果，絕對不可以擅自把失敗寫成成功、或把慘敗寫成圓滿。
 給出符合該等級的數值變化（effects，鍵須為：${[...r.shown,...r.hidden].join('、')}；慘敗/失敗應有負面變化，成功則正面）。
