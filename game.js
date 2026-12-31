@@ -1741,6 +1741,7 @@ async function endLife(earlyDeath, cause){
   gs.aLifeEarned=aCoin;
 
   // 結語
+  if(transcended()) earlyDeath=false;   // 高境界活了幾百歲不叫早逝
   const summary = await deathSummary(earlyDeath, cause);
   save.aCoin+=aCoin; save.bCoin+=bCoin;
   save.lifeRecords.push({
