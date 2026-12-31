@@ -1158,7 +1158,7 @@ function chapterPrompt(prevChoiceText){
   - 融合/渡劫（壽命 2000~3500）：每次大抉擇間隔 50~150 年
   - 大乘（壽命 5000）：每次大抉擇間隔 100~300 年
   凡人世界則每次大抉擇間隔 1~3 年。一世內請大致遵循此節奏。
-【境界由遊戲計算，照「可見狀態」寫，不要自己宣布突破或跌落】\n【可見狀態】${shownStr}${outlineText}${npcText}${templateHint}
+【境界由遊戲計算，照「可見狀態」寫，不要自己宣布突破或跌落】\n【可見狀態】${shownStr}${outlineText}${templateHint}
 【隱藏狀態】${hiddenStr}
 　（這些是角色的天賦底蘊，旁人無法得知精確值，但會從其表現感受到。「超凡」級別的數值代表此人在該方面是世間頂尖乃至非人的存在，劇情中必須明確體現出這種碾壓性的天賦差距——例如智慧超凡者一眼看穿騙局、過目不忘、運籌帷幄；運氣超凡者屢屢逢凶化吉、撿到天大機緣。切勿把天賦超凡的人寫得跟普通人一樣平庸。）
 【最近發生過的事（依序，必須接得上）】
@@ -1258,7 +1258,7 @@ async function nextChapter(first, prevChoiceText){
 
   if(!first) cultivate(3);
   ensurePersona();   // 背景生成，不擋劇情
-  const data = parseJSON(await callAI(chapterPrompt(prevChoiceText)));
+  const data = await askWithFiles(chapterPrompt(prevChoiceText), 8192, String(prevChoiceText||''));
   if(stale()) return;
   if(!data || !data.major || !data.major.choices){
     retryArgs=[!!first, prevChoiceText||''];
@@ -1556,7 +1556,7 @@ ${OBEY}
 - 這件事會改變往後命運（人死、勢力覆滅、離開、結下大仇或大緣）才設 "shift":true，日常小事 false。
 普通人不可能因單一行動一步登天暴富。effects 鍵須為：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。
 只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":"","shift":false}`;
-  const d=parseJSON(await callAI(prompt, 1024));
+  const d=await askWithFiles(prompt, 1024, actionText);
   return d || {effects:{}, outcome:'你的選擇沒有激起太多波瀾。'};
 }
 
@@ -1608,6 +1608,51 @@ function rollFate(c){
   let die=false;
   if(c.risky&&tier==='disaster') die=Math.random()<({low:0.35,mid:0.55,high:0.78}[c.danger||'mid']||0.55);
   return {tier,die};
+}
+// ═══ 資料夾：人物/地點/勢力/物品各一張卡，平常只給 AI 看名字，需要時才調出內容 ═══
+function fileIndex(){
+  const f=gs.files=gs.files||{};
+  Object.values(save.npcs[currentLifeNo()]||{}).forEach(n=>{
+    if(!f[n.name]) f[n.name]={type:'人物', t:0, notes:[`${n.identity}。${n.note||''}`]};
+  });
+  return f;
+}
+function fileText(name){
+  const c=fileIndex()[name];
+  const npc=Object.values(save.npcs[currentLifeNo()]||{}).find(n=>n.name===name);
+  const seen=(gs.flow||[]).map(x=>x.text||`${x.choice||''} → ${x.outcome||''}`)
+    .map((s,i)=>({s,age:gs.flow[i].age})).filter(x=>x.s.includes(name)).slice(-8);
+  return `◆${name}（${c.type}${npc?`，關係 ${npc.relation}`:''}）\n  紀錄：${c.notes.join('；')}`
+    +(seen.length?`\n  相關經過：${seen.map(x=>`${x.age}歲 ${x.s.slice(0,80)}`).join('／')}`:'');
+}
+function saveCards(cards){
+  if(!Array.isArray(cards)) return;
+  const f=fileIndex();
+  cards.slice(0,8).forEach(c=>{
+    const name=String(c&&c.name||'').trim().slice(0,20), note=String(c&&c.note||'').trim().slice(0,60);
+    if(!name||!note) return;
+    const old=Object.prototype.hasOwnProperty.call(f,name) ? f[name] : {type:String(c.type||'其他').slice(0,6), notes:[]};
+    f[name]={...old, t:Date.now(), notes:old.notes.concat(`${gs.age}歲：${note}`).slice(-12)};
+  });
+}
+// 回傳解析好的 JSON。AI 回 {"need":[名字]} 時，把那幾張卡附上再問一次（只多這一次）
+async function askWithFiles(prompt, maxTokens, hint=''){
+  const me=gs, f=fileIndex();
+  const names=Object.keys(f).sort((a,b)=>f[b].t-f[a].t).slice(0,80);
+  const named=names.filter(n=>hint.includes(n)).slice(0,5);   // 玩家直接點名的，不用問就附上
+  const base=prompt
+    +(names.length?`\n【資料夾目錄】${names.map(n=>`${n}(${f[n].type})`).join('、')}`:'')
+    +(named.length?`\n【已調出的資料】\n${named.map(fileText).join('\n')}`:'')
+    +`\n輸出的 JSON 最外層另加 "cards":[{"name":"名字","type":"人物|地點|勢力|物品","note":"這次發生的事或變化(40字內)"}]，只記重要的，沒有就 []。`;
+  const ask=names.length>named.length ? `\n若必須知道目錄裡某項的詳細經過才寫得對，就「只」輸出 {"need":["名字"]}（最多5個），系統會把資料給你；不需要就直接照格式寫。` : '';
+  let d=parseJSON(await callAI(base+ask, maxTokens));
+  if(d && Array.isArray(d.need) && me===gs){
+    const need=d.need.filter(n=>names.includes(n)).slice(0,5);
+    if(need.length && typeof showToast==='function') showToast(`📂 調出：${need.join('、')}`);
+    d=parseJSON(await callAI(base+`\n【已調出的資料】\n${need.map(fileText).join('\n')||'查無資料'}\n請直接照格式輸出，不要再要資料。`, maxTokens));
+  }
+  if(d && me===gs) saveCards(d.cards);
+  return d;
 }
 function rememberFact(f){ if(typeof f==='string'&&f.trim()){ gs.facts=(gs.facts||[]).concat(f.trim().slice(0,60)).slice(-30); } }
 function addThreat(amount, note){
@@ -1714,7 +1759,7 @@ ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功�
 ${isMoneyStat(r.moneyName)?`若這是關於金錢/事業的抉擇，「${r.moneyName}」（以元計）的變化要「夠大且符合規模效應」：大成功＝賺進數百萬到數億（如創業大成 +5000000~+50000000、賣公司/上市 +數千萬到數億）；小成功＝數十萬到數百萬；失敗＝損失數十萬到數百萬；慘敗＝重大虧損、可能破產（-數百萬到-數千萬）。別給太小的金額。成功取得地位時聲望也明顯提升。`:''}
 shift：只有這件事改變往後命運（人死、勢力覆滅、離開、結下大仇或大緣）才填 true。
 只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(80~150字，有畫面與他人反應，符合判定等級)","fact":"之後應該記住的事(一句)","shift":false}`;
-  const d=parseJSON(await callAI(prompt, 1024));
+  const d=await askWithFiles(prompt, 1024, choiceText);
   return d || {effects:c.effects||{}, outcome:c.outcome||TIER_LABEL[tier]};
 }
 function retaliationFlavor(){
@@ -1821,7 +1866,7 @@ function autoSaveActive(){
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
     lifeScore:gs.lifeScore,
-    facts:gs.facts, used:gs.used, cultP:gs.cultP, lifeCap:gs.lifeCap, undying:gs.undying, persona:gs.persona, personaKey:gs.persona?gs.personaKey:'',
+    facts:gs.facts, files:gs.files, used:gs.used, cultP:gs.cultP, lifeCap:gs.lifeCap, undying:gs.undying, persona:gs.persona, personaKey:gs.persona?gs.personaKey:'',
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1835,7 +1880,7 @@ function resumeLife(){
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     lifeScore:L.lifeScore||0,
-    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0, lifeCap:L.lifeCap||0, undying:!!L.undying, persona:L.persona||'', personaKey:L.personaKey||'',
+    facts:L.facts||[], files:L.files||{}, used:L.used||{}, cultP:L.cultP||0, lifeCap:L.lifeCap||0, undying:!!L.undying, persona:L.persona||'', personaKey:L.personaKey||'',
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   renderCurrentTraits();
