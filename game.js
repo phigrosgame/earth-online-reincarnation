@@ -111,6 +111,8 @@ function addFame(current, gain) {
 function bumpStat(stats, k, delta, hk){
   if(stats[k]===undefined) return;
   delta = Number(delta||0);
+  if(!Number.isFinite(delta)) return;          // AI 偶爾給文字（如「築基」），不可把數值弄壞
+  if(!Number.isFinite(stats[k])) stats[k]=0;   // 修復已經壞掉的存檔
   // 隱藏數值：單次變化上限 ±50（防 AI 一次性大扣/大加把超凡拉回幾近於無）
   if(!isMoneyStat(k) && !CURRENCY_STATS.has(k) && !isFameStat(k)){
     delta = clamp(delta, -50, 50);
@@ -1280,7 +1282,8 @@ const ACCIDENT_PER_YEAR = 0.0007;   // 約 0.07%/年 → 一生(~75年)累積≈
 function cultivate(years){
   if(!gs || gs.realm.name!=='修仙境界' || gs.stats['境界']===undefined || years<=0) return;
   const avg=['悟性','根骨','道心','靈力'].reduce((a,k)=>a+(gs.stats[k]||0),0)/4;
-  const before=gs.stats['境界'];
+  const before=Math.max(0, Math.floor(Number(gs.stats['境界'])||0));
+  gs.stats['境界']=before;
   if(before>=CULTIVATION_MAX) return;
   const tier=Math.floor(Math.max(0,before-1)/CULTIVATION_PER_TIER);
   gs.cultP=(gs.cultP||0) + years*0.5*Math.pow(avg/100,2)/(1+tier*0.25);
