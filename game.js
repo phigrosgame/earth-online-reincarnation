@@ -284,6 +284,63 @@ const TRAITS = [
   {id:'demon_god', name:'魔神', emoji:'👹', rarity:'UR', desc:'城府/權柄/靈力/混沌並強，毀天滅地。', passive:{城府:30,權柄:28,靈力:28,混沌:22,膽識:20}, type:'ability', trigger:'此人行於黑暗，行事不拘一格，動輒傾國傾城、伏屍百萬。'},
   {id:'creator', name:'世界之子', emoji:'🌍', rarity:'UR', desc:'全屬性小幅提升，適應任何世界。', passive:{運氣:18,智慧:18,體魄:18,心性:18,人脈:15,財商:15}, type:'ability', trigger:'此人是世界意志的寵兒，無論投生到何種世界都能順應規則、開創局面。'},
 ];
+// 每個詞條各等級實際能做到什麼（第 n 個 = Lv.n）
+const TRAIT_LEVELS = {
+  diligent:["肯比別人多花時間，長期練習的事會慢慢進步。"],
+  healthy_body:["少生病，熬夜或受傷後恢復得比一般人快一點。"],
+  optimist:["遇到壞事會難過，但隔一陣子就能重新站起來。"],
+  frugal:["花錢前會多想一下，手上常存得住一些錢。"],
+  sociable:["容易和人聊開，熟人願意幫小忙。"],
+  streetwise:["看得出常見的騙局和行規，知道遇事該找誰。"],
+  patient:["能忍住不急著出手，長期的事比較做得成。"],
+  curious:["愛追問，常注意到別人忽略的小細節。"],
+  tall_strong:["力氣和耐力勝過同齡人，打架不容易吃虧。"],
+  charming:["第一次見面就讓人有好感。"],
+  lucky:["常有小運氣：撿到便宜、剛好避開麻煩。", "運氣明顯好：關鍵時刻常有人或巧合幫上忙，大敗有機會變小敗。"],
+  iron_will:["重大打擊下仍能做決定。", "幾乎沒有東西能讓你屈服，威逼利誘對你都沒用。"],
+  quick_mind:["反應快，當場想得出脫身的說法。", "危機中一瞬間就看出破綻並反制對方。"],
+  strong_root:["力氣遠超常人，能一人撂倒兩三個壯漢。", "天生怪力，徒手能掀翻車、砸開門牆。"],
+  silver_tongue:["能把事情講得讓人心動，談判常占便宜。", "三言兩語就能讓敵人動搖、陌生人掏心。"],
+  night_owl:["夜裡行事順手，不容易被人發現。", "在暗處如魚得水，能打聽到白天聽不到的消息。"],
+  bookworm:["讀過很多書，常認得別人不懂的東西。", "博聞強記，看一遍就記住，冷門知識信手拈來。"],
+  war_veteran:["打鬥沉著，懂得帶幾個人應敵。", "身經百戰，能看穿對手路數，以寡敵眾。"],
+  wealth_sense:["看得出一門生意賺不賺。", "嗅得到資金流向，常比別人早一步進場和脫身。"],
+  vitality:["精力充沛，連續熬幾天仍能撐住。", "幾乎不知疲倦，重傷後也能快速恢復。"],
+  meditation:["能靜下心，不容易被情緒牽著走。", "心如止水，幻術、激將、誘惑都難以動搖你，偶有頓悟。"],
+  face_reader:["看得出對方是否在說謊。", "一眼看出對方想要什麼、怕什麼。"],
+  rich_born:["賺錢機會比別人多。", "機會接連上門，投下的錢多半有回報。", "財運驚人：巨大的生意自己找上你，也引來覬覦的人。"],
+  noble_blood:["偶爾遇到肯拉你一把的人。", "總有前輩或有力人士願意提攜。", "頂層人物主動結交你，一句話就能替你解圍。"],
+  genius:["學什麼都比別人快。", "看一次就會，能舉一反三、超過教你的人。", "千年難遇：自創方法，頓悟直接跨過別人數十年的苦功。"],
+  tough_fate:["瀕死時能撐過一次。", "命很硬，絕境能撐過兩次。", "閻王不收：三次必死之局都能脫身，還常因禍得福。"],
+  midas_touch:["投資眼光準。", "小本錢能滾成大錢，失手很少。", "經手的事幾乎都變成生意，能以一己之力攪動市場。"],
+  silver_hand:["懂布陣調度，小場面少有敗績。", "能以少勝多，各方爭相招攬。", "用兵如神：一人指揮足以改寫勢力版圖。"],
+  wise_old:["看事情比同輩通透。", "能點破他人心結與局勢關鍵。", "近乎覺者：一句話讓強者動容，看得見事情的因果。"],
+  ruler_breath:["說話有分量，身邊人願意聽。", "自然成為領頭者，有人追隨賣命。", "王者威儀：陌生人也不敢違逆，一呼百應。"],
+  heaven_eye:["危險臨近時會心悸預警。", "能預感機緣與陷阱的大致方向。", "看穿偽裝與隱藏之物，清楚感知哪條路有利。"],
+  sword_saint:["劍術遠勝常人。", "一劍能敗同級高手。", "劍道通神：可越級斬敵，劍意本身就能震懾眾人。"],
+  poison_immunity:["一般毒物對你無效。", "劇毒只讓你不適片刻，暗算很難得手。", "萬毒不侵，毒反而能化為己用，下毒者自食其果。"],
+  ghost_step:["腳步輕，容易避人耳目。", "能潛入戒備之地而不被察覺。", "來去如鬼魅，沒有人追得上或困得住你。"],
+  phoenix:["跌倒後總找得到翻身機會。", "每次重挫都讓你學到關鍵東西。", "越是絕境越能爆發，敗局常在最後一刻翻盤。", "浴火重生：失去一切後反而脫胎換骨，實力遠勝從前。"],
+  world_favor:["運氣極好，意外多半對你有利。", "重大關頭常有奇遇。", "天地偏袒：敵人頻頻出錯，寶物自己現身。", "氣運所鍾：幾乎絕處必逢生，但也招來嫉恨與劫難。"],
+  mastermind:["善於看局，能設小圈套。", "能讓對手照你的安排行動。", "同時操弄多方勢力，幕後左右大局。", "天下為棋：別人以為是自己的決定，其實都在你算中。"],
+  immortal_root:["修行資質上佳。", "修行一日千里，前輩爭著收你。", "機緣不絕，瓶頸對你幾乎不存在。", "曠世仙資：天地靈氣自行匯聚，越階突破如常事。"],
+  dragon_vein:["有帶兵治人的威望。", "麾下忠心，百姓歸附。", "戰無不勝，一方勢力望風歸降。", "天命所歸：舉事必有響應，山河氣運與你相連。"],
+  infinite_gold:["理財遠勝常人。", "能掌握一個行業。", "財力足以左右一國政策。", "富可敵國：你的一個決定就震動天下經濟。"],
+  oracle:["夢中偶得啟示。", "能解讀徵兆、言中吉凶。", "可代天傳言，眾人信服。", "言出近乎法旨，因果隨你的話偏移。"],
+  sage_king:["待人公正，得人信賴。", "治理之處漸趨安定。", "萬民擁戴，賢才來投。", "聖君氣象：德望能化解戰爭，天下傳頌。"],
+  demon_lord:["氣勢讓人忌憚。", "手段狠絕，能收服凶徒。", "魔威壓人，強者亦不敢妄動。", "魔尊降世：一念可令群雄俯首，正道聯手才敢一戰。"],
+  fortune_child:["偶有橫財。", "錢財常自己找上門。", "投什麼漲什麼，虧損總能補回。", "財神轉世：財富取之不盡，敗光了也很快再起。"],
+  transmigrator:["記得一些前世片段，可預知一步的結果。", "記得重要大事，可預知兩步。", "能依前世經驗提前布局，可預知三步。", "清楚大部分人生走向，熟知誰可信、誰會背叛。", "前世記憶完整：能搶走別人的機緣、改寫歷史，但歷史也會因此生變。"],
+  chosen_one:["危急時常有轉機。", "遇敵反能得到好處。", "重大危機必出奇蹟，貴人與寶物接踵而來。", "越級戰勝強敵是常事，各方注目。", "天命主角：天地都替你鋪路，但招來的敵手與天劫也最強。"],
+  system_host:["腦中系統偶爾給提示。", "系統會發任務並給獎勵。", "系統可鑑定人與物，兌換技能。", "能兌換高階功法與道具，扮豬吃老虎。", "系統全開：幾乎任何能力都可兌換，代價是完成它給的任務。"],
+  god_incarnate:["身上偶現神異。", "能引動小型神蹟。", "言行可影響天象與人心。", "掌握一方法則，信徒眾多。", "神明降世：改寫規則、定人禍福，凡間無人能敵。"],
+  immortal_emperor:["修行遠超同輩。", "越階而戰。", "壽元悠長，功法自通。", "同境無敵，帝威初顯。", "仙帝之姿：舉手鎮壓一界，時間與天劫都難奈你何。"],
+  hegemon:["膽識過人，能聚眾。", "能打下一方基業。", "連戰連捷，諸侯臣服。", "橫掃天下，制度由你定。", "千古一霸：威名壓過歷代帝王，功業流傳萬世。"],
+  billionaire:["賺錢手段高明。", "能創出大企業。", "掌握多個行業命脈。", "能影響國家與市場。", "鈔票締造者：你能創造全新的財富體系，錢只是你定的規則。"],
+  prophet:["偶爾夢見將來片段。", "能預見近期大事。", "能看到不同選擇的後果。", "可推演多年局勢並提前布置。", "先知：過去未來盡在眼中，只有更高的存在能遮蔽。"],
+  demon_god:["力量帶毀滅氣息。", "出手能毀一座院落。", "可夷平一座山城。", "混沌之力令一方戰慄。", "魔神：毀天滅地，世界的秩序因你動搖。"],
+  creator:["到哪個世界都很快適應。", "能把一個世界的知識用在另一個世界。", "各方面都略勝常人，陌生處也吃得開。", "能感知世界的運作規則並鑽其漏洞。", "世界之子：世界本身接納你，規則願意為你讓步。"],
+};
 const RARITY = {
   N:  {label:'N',   rate:0.55, word:'普通', color:'r-N'},
   R:  {label:'R',   rate:0.28, word:'稀有', color:'r-R'},
@@ -1013,6 +1070,12 @@ function renderStats(){
 }
 function renderCurrentTraits(){
   const ct=document.getElementById('current-traits');
+  setTimeout(()=>{
+    const add=(s)=>{ const d=document.createElement('div'); d.style.cssText='width:100%;font-size:13px;line-height:1.7;margin-top:8px;white-space:pre-wrap'; d.textContent=s; ct.appendChild(d); };
+    ct.querySelectorAll('.trait-note').forEach(n=>n.remove());
+    if(gs.persona) add('【你這個人】\n'+gs.persona);
+    if(gs.traits.length) add(gs.traits.map(t=>`${t.emoji} ${t.name} Lv.${t.level||1}：${levelText(t)}`).join('\n'));
+  },0);
   ct.innerHTML = gs.traits.length? gs.traits.map(t=>`<div class="active-trait">${t.emoji} ${t.name}${t.level>1?` Lv.${t.level}`:''}</div>`).join('') : '<span style="color:var(--text2);font-size:13px">本世未攜帶詞條</span>';
 }
 
@@ -1083,6 +1146,7 @@ ${gs.flow.slice(-14).map(f=>`${f.age}歲 ${f.major?f.choice+' → '+(f.outcome||
   - 年份跳很多時，第一則 daily 要交代這段期間你在做什麼，不可直接換一個人生。
 【攜帶詞條】
   ${traitDesc}
+${personaBlock()}
 ${realmLine()}
 【近期重大經歷】${recentBig}
 【上一個選擇】${prevChoiceText||'（人生剛開始）'}
@@ -1169,6 +1233,7 @@ async function nextChapter(first, prevChoiceText){
   choicesCont.innerHTML=`<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運正在編織你的人生…</div>`;
 
   if(!first) cultivate(3);
+  ensurePersona();   // 背景生成，不擋劇情
   const data = parseJSON(await callAI(chapterPrompt(prevChoiceText)));
   if(stale()) return;
   if(!data || !data.major || !data.major.choices){
@@ -1402,6 +1467,29 @@ async function pickCustom(){
   if(c.skip){ showToast('這個遊戲不寫。換一個行動吧', 4000); gs.choosing=true; await showMajor(gs.pendingMajor); return; }
   await resolveChoice(txt, c);
 }
+function levelText(t){ const a=TRAIT_LEVELS[t.id]; return a ? a[Math.min(t.level||1,a.length)-1] : ''; }
+function traitLines(){
+  const list=[...(gs.traits||[])].sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
+  return list.map(t=>`${t.name} Lv.${t.level||1}：${levelText(t)}`).join('\n  ') || '無';
+}
+function traitKey(){ return (gs.traits||[]).map(t=>t.id+(t.level||1)).sort().join(','); }
+// 把詞條設定揉成這個角色自己的描述（詞條有變才重寫）
+async function ensurePersona(){
+  if(!gs || !gs.traits.length){ if(gs){ gs.persona=''; gs.personaKey=''; renderCurrentTraits(); } return; }
+  const key=traitKey(), me=gs;
+  if(gs.personaKey===key) return;
+  gs.personaKey=key;
+  const raw=await callAI(`把下面的能力設定寫成這個角色的個人描述，繁體中文、第二人稱「你」，150~250字。要像在描述一個人，不是條列。
+只能依照設定寫，能力強弱照原文，不可加強、不可新增能力；相近的能力合併，最強的放前面。不寫任何性內容。
+角色：${gs.name}，世界：${gs.realm.name}
+能力設定：
+  ${traitLines()}
+只輸出描述本身。`);
+  if(me!==gs) return;
+  if(raw && traitKey()===key){ gs.persona=raw.trim().slice(0,600); renderCurrentTraits(); autoSaveActive(); }
+  else gs.personaKey='';
+}
+function personaBlock(){ return (gs.persona?`【這個人】${gs.persona}\n`:'')+`【各能力的實際上限（不可超過，也不可打折）】\n  ${traitLines()}`; }
 // 裁定與描寫都要知道角色有哪些詞條，否則能力形同不存在
 function realmLine(){
   if(!gs || gs.realm.name!=='修仙境界') return '';
@@ -1427,7 +1515,7 @@ async function judgeCustom(actionText){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 此刻場景：${gs.pendingMajor.scene}
 玩家選擇自由行動：「${actionText}」
-攜帶詞條：${traitBrief()}
+${personaBlock()}
 ${realmLine()}
 ${OBEY}
 已經發生、必須記得的事：${(gs.facts||[]).slice(-12).join('；')||'尚無'}
@@ -1582,7 +1670,7 @@ async function narrateTiered(choiceText, c, tier, fatal, fatalCause){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 場景：${gs.pendingMajor.scene}
 玩家的選擇：「${choiceText}」
-攜帶詞條：${traitBrief()}
+${personaBlock()}
 ${realmLine()}
 ${OBEY}
 ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功，回報要明顯大於一般選擇。':''}不寫任何性內容，也不描寫自殘或自殺。
@@ -1698,7 +1786,7 @@ function autoSaveActive(){
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
     lifeScore:gs.lifeScore,
-    facts:gs.facts, used:gs.used, cultP:gs.cultP,
+    facts:gs.facts, used:gs.used, cultP:gs.cultP, persona:gs.persona, personaKey:gs.persona?gs.personaKey:'',
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1712,9 +1800,10 @@ function resumeLife(){
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     lifeScore:L.lifeScore||0,
-    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0,
+    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0, persona:L.persona||'', personaKey:L.personaKey||'',
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
+  renderCurrentTraits();
   // 重建畫面
   const flow=document.getElementById('flow-container'); flow.innerHTML='';
   gs.flow.slice(-16).forEach(f=> f.major ? addFlowMajor(f.age,f.scene,f.choice,f.outcome) : addFlowLine(f.age,f.text,f.peek));
