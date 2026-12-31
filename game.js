@@ -475,7 +475,7 @@ function fmtMoney(v, key, r){
   const unit = (r.shownUnit&&i>=0)?r.shownUnit[i]:'';
   // 修仙世界：境界用中文境界名（境界:5 → 化神），靈石仍顯示數字；境界上限 8（渡劫/飛昇）
   if(r && r.name==='修仙境界' && key==='境界'){
-    const lv = Math.max(0, Math.min(8, v));
+    const lv = Math.max(0, Math.min(CULTIVATION_MAX, v));
     return cultivationWord(lv);
   }
   if(unit==='$') return '$'+moneyText(v);            // 元：用萬/億
@@ -1071,7 +1071,7 @@ function chapterPrompt(prevChoiceText){
   - 融合/渡劫（壽命 2000~3500）：每次大抉擇間隔 50~150 年
   - 大乘（壽命 5000）：每次大抉擇間隔 100~300 年
   凡人世界則每次大抉擇間隔 1~3 年。一世內請大致遵循此節奏。
-【可見狀態】${shownStr}${outlineText}${npcText}${templateHint}
+【境界由遊戲計算，照「可見狀態」寫，不要自己宣布突破或跌落】\n【可見狀態】${shownStr}${outlineText}${npcText}${templateHint}
 【隱藏狀態】${hiddenStr}
 　（這些是角色的天賦底蘊，旁人無法得知精確值，但會從其表現感受到。「超凡」級別的數值代表此人在該方面是世間頂尖乃至非人的存在，劇情中必須明確體現出這種碾壓性的天賦差距——例如智慧超凡者一眼看穿騙局、過目不忘、運籌帷幄；運氣超凡者屢屢逢凶化吉、撿到天大機緣。切勿把天賦超凡的人寫得跟普通人一樣平庸。）
 【攜帶詞條】
@@ -1202,6 +1202,22 @@ async function nextChapter(first, prevChoiceText){
 
 // 每過 N 年：自然健康衰減（年老加速）+ 純意外（天災人禍）判定
 const ACCIDENT_PER_YEAR = 0.0007;   // 約 0.07%/年 → 一生(~75年)累積≈5%
+// 修煉進度由程式算：悟性/根骨/道心/靈力越高突破越快，境界越高越難
+function cultivate(years){
+  if(!gs || gs.realm.name!=='修仙境界' || gs.stats['境界']===undefined || years<=0) return;
+  const avg=['悟性','根骨','道心','靈力'].reduce((a,k)=>a+(gs.stats[k]||0),0)/4;
+  const before=gs.stats['境界'];
+  if(before>=CULTIVATION_MAX) return;
+  const tier=Math.floor(Math.max(0,before-1)/CULTIVATION_PER_TIER);
+  gs.cultP=(gs.cultP||0) + years*0.5*Math.pow(avg/100,2)/(1+tier*0.25);
+  const up=Math.min(Math.floor(gs.cultP), 8, CULTIVATION_MAX-before);   // 一次最多跳兩個大境界
+  if(up<=0) return;
+  gs.cultP-=Math.floor(gs.cultP);
+  gs.stats['境界']=before+up;
+  const line=`✨ 突破：${cultivationWord(before)} → ${cultivationWord(before+up)}`;
+  addFlowLine(gs.age,line,false); gs.flow.push({age:gs.age,text:line});
+  renderStats();
+}
 async function tickYears(fromAge, toAge){
   const r=gs.realm; const hk=healthKeyOf(r);
   let yrs = Math.max(0, Math.round((toAge||0)-(fromAge||0)));
@@ -1220,6 +1236,7 @@ async function tickYears(fromAge, toAge){
     }
     if(gs.stats[hk]!==undefined && gs.stats[hk]<=0){ endLife(true,'aging'); return true; }
   }
+  cultivate(yrs);
   renderStats();
   return false;
 }
@@ -1515,6 +1532,7 @@ async function resolveChoice(choiceText, c){
 
   rememberFact(c.fact);
   gs.pendingMajor=null;
+  if(!fatal && tier!=='fail' && tier!=='disaster' && /修煉|閉關|突破|打坐|調息|飛[升昇]|渡劫/.test(choiceText)) cultivate(tier==='crit'?6:3);
   addFlowMajor(gs.age, scene, choiceText, finalOutcome);
   document.getElementById('scene-container').innerHTML='';
   document.getElementById('choices-container').innerHTML='';
@@ -1658,7 +1676,7 @@ function autoSaveActive(){
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
     lifeScore:gs.lifeScore,
-    facts:gs.facts, used:gs.used,
+    facts:gs.facts, used:gs.used, cultP:gs.cultP,
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1672,7 +1690,7 @@ function resumeLife(){
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     lifeScore:L.lifeScore||0,
-    facts:L.facts||[], used:L.used||{},
+    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0,
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   // 重建畫面
