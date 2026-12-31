@@ -1203,6 +1203,7 @@ ${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」
 - 所有選項與日常文字都「不要出現任何數字或屬性名」。
 - 若這個 major 是一次重大挫折，請在 major 加上 "setback":true（遵守上面的挫折節制）。
 - 【選項自由，不可套公式】4 個選項要依「這個場景」發想，方向彼此很不同（可以是求助、欺瞞、離開、結盟、創造新機會、什麼都不做、做出人意料的事）。gamble / risky / makesEnemy 只在行動本身真的符合時才標：可能 0 個，也可能 3 個，順序隨意。不要每次都「穩、賭、險、結仇」各一個。
+- 只有「做了之後會改變往後命運」的選項（滅門、叛出、結盟、離開、得罪大人物…）加 "shift":true，日常小事不要加。
 - 危險或得罪人的選項不代表壞事，往往有別處拿不到的回報。
 - 至少 1 個選項要用到角色的詞條或這一生累積的人事物（若有）。
 - 不寫任何性內容，也不描寫自殘或自殺。
@@ -1552,8 +1553,9 @@ ${OBEY}
 - 若是「危及生命/身體」的冒險，設 "risky":true 與 "danger"（low/mid/high）。
 - 若會得罪危險人物，設 "makesEnemy":true 與 "enemyNote"。
 - 若只是平常行動，直接給 effects 與 outcome 結果即可。
+- 這件事會改變往後命運（人死、勢力覆滅、離開、結下大仇或大緣）才設 "shift":true，日常小事 false。
 普通人不可能因單一行動一步登天暴富。effects 鍵須為：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":""}`;
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":"","shift":false}`;
   const d=parseJSON(await callAI(prompt, 1024));
   return d || {effects:{}, outcome:'你的選擇沒有激起太多波瀾。'};
 }
@@ -1651,6 +1653,7 @@ async function resolveChoice(choiceText, c){
     loadCont.innerHTML=`<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運的骰子已落定…</div>`;
     const narr = await narrateTiered(choiceText, c, tier, fatal, fatalCause);
     rememberFact(narr.fact);
+    c={...c, shift:narr.shift};
     finalOutcome = `【${TIER_LABEL[tier]}】${narr.outcome||c.outcome||''}`;
     if(fatal){ gs.stats[hk]=0; } else { applyEffects(narr.effects||c.effects, false); }
   } else {
@@ -1680,8 +1683,9 @@ async function resolveChoice(choiceText, c){
   if(fatal){ await sleep(800); endLife(true, fatalCause==='retaliation'?'retaliation':'risk'); return; }
   if(checkDeath()) return;
   const me=gs;
-  document.getElementById('choices-container').innerHTML='<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運正在改寫…</div>';
-  await reviseOutline(choiceText, finalOutcome);
+  if(c.shift===true || c.makesEnemy) document.getElementById('choices-container').innerHTML='<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運正在改寫…</div>';
+  // 是否需要改大綱：由生成結果的同一次回覆順便判斷，不多花一次呼叫
+  if(c.shift===true || c.makesEnemy) await reviseOutline(choiceText, finalOutcome);
   if(me!==gs || !gs.alive) return;
   nextChapter(false, `${choiceText}（結果：${finalOutcome}）`);
 }
@@ -1708,8 +1712,8 @@ ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功�
 請「嚴格依照上述判定的結果等級」生成這次選擇的後果，絕對不可以擅自把失敗寫成成功、或把慘敗寫成圓滿。
 給出符合該等級的數值變化（effects，鍵須為：${[...r.shown,...r.hidden].join('、')}；慘敗/失敗應有負面變化，成功則正面）。
 ${isMoneyStat(r.moneyName)?`若這是關於金錢/事業的抉擇，「${r.moneyName}」（以元計）的變化要「夠大且符合規模效應」：大成功＝賺進數百萬到數億（如創業大成 +5000000~+50000000、賣公司/上市 +數千萬到數億）；小成功＝數十萬到數百萬；失敗＝損失數十萬到數百萬；慘敗＝重大虧損、可能破產（-數百萬到-數千萬）。別給太小的金額。成功取得地位時聲望也明顯提升。`:''}
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(80~150字，有畫面與他人反應，符合判定等級)","fact":"之後應該記住的事(一句)"}`;
-
+shift：只有這件事改變往後命運（人死、勢力覆滅、離開、結下大仇或大緣）才填 true。
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(80~150字，有畫面與他人反應，符合判定等級)","fact":"之後應該記住的事(一句)","shift":false}`;
   const d=parseJSON(await callAI(prompt, 1024));
   return d || {effects:c.effects||{}, outcome:c.outcome||TIER_LABEL[tier]};
 }
