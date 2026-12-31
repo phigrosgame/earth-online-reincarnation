@@ -4,6 +4,9 @@ root=pathlib.Path(__file__).resolve().parent.parent
 html=(root/'index.html').read_text(encoding='utf-8')
 css=(root/'style.css').read_text(encoding='utf-8')
 game=(root/'game.js').read_text(encoding='utf-8')
+# 測試版：新玩家直接帶三個詞條，方便試效果
+assert game.count("  inventory: {},")==1
+game=game.replace("  inventory: {},","  inventory: {transmigrator:{count:1,level:2,equipped:true},heaven_eye:{count:1,level:1,equipped:true},tough_fate:{count:1,level:1,equipped:true}},")
 a=game.index('async function callAI(');b=game.index('function parseJSON(')
 game=game[:a]+'''async function callAI(prompt){
   const sample = await window.claude?.use?.('sample');
