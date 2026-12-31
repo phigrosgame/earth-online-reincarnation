@@ -900,8 +900,8 @@ function beginLife(realmId,gender,mixRealms,mixRandom){
   genSeq++;   // 作廢上一世還在跑的生成
   delete save.outlines[currentLifeNo()]; delete save.npcs[currentLifeNo()];
   const me=gs;
-  nextChapter(true);          // 不等大綱，先開始寫
-  generateLifeOutline();      // 大綱在背景生成，下一章起引用
+  document.getElementById('choices-container').innerHTML='<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 正在寫下你這一世的大綱…</div>';
+  generateLifeOutline().then(()=>{ if(me===gs) nextChapter(true); });
 }
 
 // ── 新架構：開局 AI 生大綱 + 人物關係表 ──
