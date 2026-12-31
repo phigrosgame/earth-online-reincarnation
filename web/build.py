@@ -11,8 +11,16 @@ a=game.index('async function callAI(');b=game.index('function parseJSON(')
 game=game[:a]+'''async function callAI(prompt){
   const sample = await window.claude?.use?.('sample');
   if(!sample){ showToast('請用自己的 Claude 帳號打開這一頁', 5000); return null; }
-  try{ return (await sample(prompt, {cache:false})).text || null; }
-  catch(e){ showToast(e.code==='rate_limited'?'用量到上限了，等一下再試':'AI 沒回應（'+(e.code||e.message)+'）', 5000); return null; }
+  for(let i=0;i<3;i++){
+    try{ const s=(await sample(prompt, {cache:false})).text; if(s) return s; }
+    catch(e){
+      if(e.code==='rate_limited'){ showToast('用量到上限了，等一下再試', 5000); return null; }
+      if(e.code==='not_granted'){ showToast('沒有允許使用 AI，重新整理後按允許', 5000); return null; }
+      showToast('AI 沒回應（'+(e.code||e.message)+'），自動重試中', 3000);
+    }
+    await new Promise(r=>setTimeout(r, 2000*(i+1)));
+  }
+  return null;
 }
 '''+game[b:]
 # 預覽框裡 confirm() 不能用：改成同一顆按鈕點兩次

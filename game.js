@@ -1058,7 +1058,7 @@ function chapterPrompt(prevChoiceText){
   const healthLine = (hpVal!==undefined && hpVal<45) ? `【健康提醒】主角目前身體狀態「${healthWord(hpVal)}」。請在 daily 中自然透出病徵（咳嗽、易疲倦、白髮、舊疾發作、就醫等），讓玩家感覺到健康在走下坡。` : '';
   const threatLine = (gs.threat||0)>=8 ? `【暗流】主角因過往選擇已結下仇怨（${gs.threatNote||'有人記恨在心'}，威脅程度${levelWord(gs.threat)}）。可在劇情中讓這股敵意若隱若現（被跟蹤、收到威脅、暗中使絆），但是否釀成致命報復由遊戲擲骰決定，你不要擅自寫死主角。` : '';
   return `你是沉浸式人生模擬遊戲的敘事引擎。用繁體中文。
-【敘事視角・強制】主角就是「我」：日常、場景、回覆、結果、結語一律用第一人稱寫，不可用主角姓名或「他／她／你」指主角。
+【敘事視角・強制】用第二人稱：日常、場景、回覆、結果、結語一律稱主角為「你」，不可用主角姓名、「我」或「他／她」指主角。
 【世界觀】${r.context}${mixDesc}
 【角色】${gs.name}（${genderLabel(gs.gender)}性），現在${gs.age}歲。所在世界壽命約 ${r.name==='修仙境界'?cultivationLifespan():r.lifespan} 年。
 【境界年齡表（修仙限定）】0=凡人、1-4=煉氣(初/中/後/大圓滿)、5-8=築基、9-12=金丹、13-16=元嬰、17-20=化神、21-24=融合、25-28=渡劫、29-32=大乘、33-36=大乘巔峰(渡劫中)、37=飛昇。
@@ -1150,7 +1150,7 @@ function lifeToneLine(){
   return '這一世詞條強大，主角天賦異稟、氣運不凡，可以有較多突破常人的際遇與超凡發展，但越強也越容易招致強敵與劫難。';
 }
 
-let genSeq=0;
+let genSeq=0, retryArgs=[];
 async function nextChapter(first, prevChoiceText){
   const my=++genSeq, me=gs;
   const stale=()=>my!==genSeq || me!==gs;
@@ -1163,8 +1163,9 @@ async function nextChapter(first, prevChoiceText){
   const data = parseJSON(await callAI(chapterPrompt(prevChoiceText)));
   if(stale()) return;
   if(!data || !data.major || !data.major.choices){
+    retryArgs=[!!first, prevChoiceText||''];
     console.error('[nextChapter] 章節資料無效，data =', data, '（需含 major.choices）');
-    choicesCont.innerHTML=`<div style="color:var(--coral);font-size:13px;padding:8px 0">⚠️ 生成失敗（詳情見 F12 Console）<button class="mini-btn" style="margin-left:8px" onclick="nextChapter(${!!first}, ${JSON.stringify(prevChoiceText||'')})">重試</button></div>`;
+    choicesCont.innerHTML=`<div style="color:var(--coral);font-size:13px;padding:8px 0">⚠️ 這一章沒生成成功<button class="mini-btn" style="margin-left:8px" onclick="nextChapter(retryArgs[0], retryArgs[1])">重試</button></div>`;
     return;
   }
   gs.chapter++;
@@ -1225,7 +1226,7 @@ async function tickYears(fromAge, toAge){
 async function accidentDeath(){
   const causes=['一場猝不及防的車禍','突如其來的地震','一次空難','失足墜落的意外','一場無情的天災','搶救無效的急症'];
   const cause=causes[Math.floor(Math.random()*causes.length)];
-  addFlowMajor(gs.age, `${gs.age}歲這年，命運沒有任何預兆。`, '——', `${cause}，奪走了我的生命。世事無常，誰也料想不到。`);
+  addFlowMajor(gs.age, `${gs.age}歲這年，命運沒有任何預兆。`, '——', `${cause}，奪走了你的生命。世事無常，誰也料想不到。`);
   gs.flow.push({age:gs.age, major:true, scene:'命運沒有任何預兆。', choice:'——', outcome:`${cause}，奪走了你的生命。`});
   gs.history.push({age:gs.age, scene:'意外', choice:'——', outcome:`${cause}，橫死。`});
   await sleep(700); endLife(true,'accident');
@@ -1246,10 +1247,10 @@ function maybeRevealHidden(){
   const k=hid[Math.floor(Math.random()*hid.length)];
   const v=gs.stats[k];
   let line;
-  if(k===hk){ line=`🔍 一次健康檢查：醫生說我目前「${healthWord(v)}」。`; }
-  else if(k==='智慧'||k==='悟性'||k==='謀略'||k==='道行'){ line=`🔍 一場考核顯示，我的${k}「${levelWord(v)}」。`; }
+  if(k===hk){ line=`🔍 一次健康檢查：醫生說你目前「${healthWord(v)}」。`; }
+  else if(k==='智慧'||k==='悟性'||k==='謀略'||k==='道行'){ line=`🔍 一場考核顯示，你的${k}「${levelWord(v)}」。`; }
   else if(k==='運氣'||k==='因果'){ line=`🔍 路邊算命先生端詳片刻：「你近來的${k}，${levelWord(v)}。」`; }
-  else { line=`🔍 我隱約意識到，自己的${k}「${levelWord(v)}」。`; }
+  else { line=`🔍 你隱約意識到，自己的${k}「${levelWord(v)}」。`; }
   addFlowLine(gs.age, line, true);
   gs.flow.push({age:gs.age, text:line, peek:true});
 }
@@ -1378,7 +1379,7 @@ async function pickCustom(){
 }
 async function judgeCustom(actionText){
   const r=gs.realm; const {shownStr,hiddenStr}=buildContextLine(); const hk=healthKeyOf(r);
-  const prompt=`【敘事視角・強制】主角就是「我」：日常、場景、回覆、結果、結語一律用第一人稱寫，不可用主角姓名或「他／她／你」指主角。
+  const prompt=`【敘事視角・強制】用第二人稱：日常、場景、回覆、結果、結語一律稱主角為「你」，不可用主角姓名、「我」或「他／她」指主角。
 沉浸式人生模擬。角色${gs.name}（${genderLabel(gs.gender)}），${gs.age}歲。世界：${r.name}。
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 此刻場景：${gs.pendingMajor.scene}
@@ -1427,7 +1428,7 @@ function cheatDeath(){
   if(usesLeft('tough_fate')<=0) return false;
   spend('tough_fate');
   const hk=healthKeyOf(gs.realm); gs.stats[hk]=Math.max(gs.stats[hk]||0, 40);
-  addFlowLine(gs.age,'🛡️ 大難不死：這一劫我硬是撐了過來。',false);
+  addFlowLine(gs.age,'🛡️ 大難不死：這一劫你硬是撐了過來。',false);
   gs.flow.push({age:gs.age,text:'🛡️ 大難不死，撐過一劫。'});
   return true;
 }
@@ -1435,7 +1436,7 @@ function cheatDeath(){
 function foresee(idx){
   if(!gs.choosing||usesLeft('transmigrator')<=0) return;
   const c=gs.pendingMajor.choices[idx];
-  if(!(c.risky||c.gamble)){ showToast('我記得：這一步沒什麼變數'); return; }
+  if(!(c.risky||c.gamble)){ showToast('你記得：這一步沒什麼變數'); return; }
   if(!c.fate){ spend('transmigrator'); c.fate=rollFate(c); autoSaveActive(); }
   showMajor(gs.pendingMajor);
 }
@@ -1528,7 +1529,7 @@ async function narrateTiered(choiceText, c, tier, fatal, fatalCause){
     disaster:'慘敗：徹底失敗，後果嚴重（重大損失／重傷／結仇／名譽掃地等）。'
   }[tier];
   const deathLine = fatal ? `\n【重要】本次結果為「致命」：主角在這次事件中${fatalCause==='retaliation'?'遭仇敵報復而身亡':'遭遇致命變故而死亡'}。請寫出符合情境的橫死經過（例如被黑惡勢力滅口、車禍、鬥爭中喪命、被陷害致死等），語氣沉重。` : '';
-  const prompt=`【敘事視角・強制】主角就是「我」：日常、場景、回覆、結果、結語一律用第一人稱寫，不可用主角姓名或「他／她／你」指主角。
+  const prompt=`【敘事視角・強制】用第二人稱：日常、場景、回覆、結果、結語一律稱主角為「你」，不可用主角姓名、「我」或「他／她」指主角。
 沉浸式人生模擬。角色${gs.name}（${genderLabel(gs.gender)}），${gs.age}歲。世界：${r.name}。
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 場景：${gs.pendingMajor.scene}
@@ -1544,7 +1545,7 @@ ${isMoneyStat(r.moneyName)?`若這是關於金錢/事業的抉擇，「${r.money
   return d || {effects:c.effects||{}, outcome:c.outcome||TIER_LABEL[tier]};
 }
 function retaliationFlavor(){
-  const f=['多年的恩怨終於找上門——我死於仇敵的報復。','一顆子彈，了結了我樹敵太多的一生。','我低估了敵人的狠辣，最終橫死他手。','黑暗中的清算如約而至，我沒能逃過。'];
+  const f=['多年的恩怨終於找上門——你死於仇敵的報復。','一顆子彈，了結了你樹敵太多的一生。','你低估了敵人的狠辣，最終橫死他手。','黑暗中的清算如約而至，你沒能逃過。'];
   return f[Math.floor(Math.random()*f.length)];
 }
 
@@ -1624,7 +1625,7 @@ async function endLife(earlyDeath, cause){
 async function deathSummary(earlyDeath, cause){
   const r=gs.realm; const hist=gs.history.map(h=>`${h.age}歲${h.choice}`).join('；')||'平淡一生';
   const causeText = {accident:'死於一場無常的意外（天災人禍）',retaliation:'因樹敵太多，遭仇敵報復而身亡',risk:'因一次冒險而命喪',illness:'積勞成疾、health耗盡而病逝',aging:'油盡燈枯而終',old:'壽終正寢'}[cause]||'';
-  const prompt=`【敘事視角・強制】主角就是「我」：日常、場景、回覆、結果、結語一律用第一人稱寫，不可用主角姓名或「他／她／你」指主角。
+  const prompt=`【敘事視角・強制】用第二人稱：日常、場景、回覆、結果、結語一律稱主角為「你」，不可用主角姓名、「我」或「他／她」指主角。
 為這段人生寫結語（繁體中文，80~120字，詩意不做作，依走向可感慨/豁達/悲壯）：
 世界：${r.name}；角色：${gs.name}（${genderLabel(gs.gender)}）；終年：${gs.age}歲；死因：${causeText||(earlyDeath?'死於非命/早逝':'壽終')}。
 人生大事：${hist}。
