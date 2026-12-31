@@ -1377,6 +1377,12 @@ async function pickCustom(){
   if(c.skip){ showToast('這個遊戲不寫。換一個行動吧', 4000); gs.choosing=true; await showMajor(gs.pendingMajor); return; }
   await resolveChoice(txt, c);
 }
+// 裁定與描寫都要知道角色有哪些詞條，否則能力形同不存在
+function traitBrief(){
+  const list=[...(gs.traits||[])].sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity));
+  return list.length ? list.map(t=>`${t.name}Lv.${t.level||1}${t.trigger&&(t.rarity==='UR'||t.rarity==='SSR')?'（'+t.trigger+'）':''}`).join('、') : '無';
+}
+const OBEY='【玩家的行動是主角】結果必須正面寫出這個行動本身發生了什麼，不可改寫成別的事、不可只寫場景原本的發展。行動用到某個詞條時，要讓那個能力明顯發威，效果大小依詞條稀有度與等級；高階能力可以打破常理（例如直接突破大境界、召喚系統、震懾全場），並如實反映在 effects（境界、靈石等給足）。';
 async function judgeCustom(actionText){
   const r=gs.realm; const {shownStr,hiddenStr}=buildContextLine(); const hk=healthKeyOf(r);
   const prompt=`【敘事視角・強制】用第二人稱：日常、場景、回覆、結果、結語一律稱主角為「你」，不可用主角姓名、「我」或「他／她」指主角。
@@ -1384,6 +1390,8 @@ async function judgeCustom(actionText){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 此刻場景：${gs.pendingMajor.scene}
 玩家選擇自由行動：「${actionText}」
+攜帶詞條：${traitBrief()}
+${OBEY}
 已經發生、必須記得的事：${(gs.facts||[]).slice(-12).join('；')||'尚無'}
 玩家可以做任何事，世界可以長出新的人物、地點、機會（出國、開公司、報警都可以）。不要因為場景沒提到就敷衍或說做不到；缺條件就讓他往那個目標推進一步。
 用 "fact" 寫一句這次行動之後應該被記住的事（新認識的人、去了哪裡、開了什麼、得罪了誰）。
@@ -1506,6 +1514,7 @@ async function resolveChoice(choiceText, c){
   }
 
   rememberFact(c.fact);
+  gs.pendingMajor=null;
   addFlowMajor(gs.age, scene, choiceText, finalOutcome);
   document.getElementById('scene-container').innerHTML='';
   document.getElementById('choices-container').innerHTML='';
@@ -1534,12 +1543,14 @@ async function narrateTiered(choiceText, c, tier, fatal, fatalCause){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 場景：${gs.pendingMajor.scene}
 玩家的選擇：「${choiceText}」
+攜帶詞條：${traitBrief()}
+${OBEY}
 ${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功，回報要明顯大於一般選擇。':''}不寫任何性內容，也不描寫自殘或自殺。
 【骰子已判定結果等級】${tierDesc}${deathLine}
 請「嚴格依照上述判定的結果等級」生成這次選擇的後果，絕對不可以擅自把失敗寫成成功、或把慘敗寫成圓滿。
 給出符合該等級的數值變化（effects，鍵須為：${[...r.shown,...r.hidden].join('、')}；慘敗/失敗應有負面變化，成功則正面）。
 ${isMoneyStat(r.moneyName)?`若這是關於金錢/事業的抉擇，「${r.moneyName}」（以元計）的變化要「夠大且符合規模效應」：大成功＝賺進數百萬到數億（如創業大成 +5000000~+50000000、賣公司/上市 +數千萬到數億）；小成功＝數十萬到數百萬；失敗＝損失數十萬到數百萬；慘敗＝重大虧損、可能破產（-數百萬到-數千萬）。別給太小的金額。成功取得地位時聲望也明顯提升。`:''}
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(45字內，符合判定等級)","fact":"之後應該記住的事(一句)"}`;
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(80~150字，有畫面與他人反應，符合判定等級)","fact":"之後應該記住的事(一句)"}`;
 
   const d=parseJSON(await callAI(prompt, 1024));
   return d || {effects:c.effects||{}, outcome:c.outcome||TIER_LABEL[tier]};
