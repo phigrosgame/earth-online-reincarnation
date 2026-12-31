@@ -1266,7 +1266,7 @@ async function nextChapter(first, prevChoiceText){
   // 偶發：窺見一項當前隱藏數值（提高顯示機率）
   maybeRevealHidden();
   // 疾病死亡判定（健康過低可能病死）
-  if(rollIllnessDeath() && !cheatDeath()){ await sleep(500); endLife(true,'illness'); return; }
+  if(!transcended() && rollIllnessDeath() && !cheatDeath()){ await sleep(500); endLife(true,'illness'); return; }
   // 小事件播完 → 顯示大事件
   const mj=data.major;
   if(typeof mj.age==='number'){ const dead2=await tickYears(gs.age, mj.age); if(dead2) return; gs.age=mj.age; }
@@ -1305,6 +1305,7 @@ async function tickYears(fromAge, toAge){
     const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
     const ratio = a/lifeCap;
     let decay = (0.15 + Math.max(0, ratio-0.55)*7) * (lv('healthy_body')?0.6:1);   // 0.55倍壽命後明顯衰老
+    if(transcended()) continue;
     if(gs.stats[hk]!==undefined) gs.stats[hk]=clamp(gs.stats[hk]-decay,0,120);
     // 純意外（與行為無關的橫禍）
     if(Math.random()<ACCIDENT_PER_YEAR && !cheatDeath()){
@@ -1557,6 +1558,8 @@ function rollTier(c){
   return {tier, key, succ};
 }
 // 結怨/威脅累加（被報復、暗殺的非自然死亡來源）
+// 元嬰以上不再老死、病死、出意外（仍可能死於冒險或仇殺）
+function transcended(){ return gs.realm.name==='修仙境界' && (gs.stats['境界']||0)>=13; }
 function lv(id){ const x=(gs.traits||[]).find(t=>t.id===id); return x?(x.level||1):0; }
 function usesLeft(id){ return lv(id) - ((gs.used||{})[id]||0); }
 function spend(id){ gs.used=gs.used||{}; gs.used[id]=(gs.used[id]||0)+1; }
