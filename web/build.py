@@ -12,12 +12,14 @@ game=game[:a]+'''async function callAI(prompt){
   const sample = await window.claude?.use?.('sample');
   if(!sample){ showToast('請用自己的 Claude 帳號打開這一頁', 5000); return null; }
   for(let i=0;i<3;i++){
-    try{ const s=(await sample(prompt, {cache:false, modelTier:window.__tier||'quick'})).text; if(s) return s; }
+    const stop=new AbortController(), timer=setTimeout(()=>stop.abort(), 60000);   // 卡住超過一分鐘就重來
+    try{ const s=(await sample(prompt, {cache:false, modelTier:window.__tier||'quick', signal:stop.signal})).text; if(s) return s; }
     catch(e){
       if(e.code==='rate_limited'){ showToast('用量到上限了，等一下再試', 5000); return null; }
       if(e.code==='not_granted'){ showToast('沒有允許使用 AI，重新整理後按允許', 5000); return null; }
       showToast('AI 沒回應（'+(e.code||e.message)+'），自動重試中', 3000);
     }
+    finally{ clearTimeout(timer); }
     await new Promise(r=>setTimeout(r, 2000*(i+1)));
   }
   return null;

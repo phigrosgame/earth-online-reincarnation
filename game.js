@@ -843,7 +843,8 @@ function beginLife(realmId,gender,mixRealms,mixRandom){
   genSeq++;   // 作廢上一世還在跑的生成
   delete save.outlines[currentLifeNo()]; delete save.npcs[currentLifeNo()];
   const me=gs;
-  generateLifeOutline().then(()=>{ if(me===gs) nextChapter(true); });
+  nextChapter(true);          // 不等大綱，先開始寫
+  generateLifeOutline();      // 大綱在背景生成，下一章起引用
 }
 
 // ── 新架構：開局 AI 生大綱 + 人物關係表 ──
