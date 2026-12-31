@@ -976,13 +976,13 @@ const TEMPLATES = {
   ],
 };
 function getTemplateHint(r, gs){
-  const key = r.id;
+  const key = gs.realmId;
   let list = TEMPLATES[key] || TEMPLATES.mortal;
   // 混世界：合併多個世界的模板
   if(r.isChaos){
     const seen = new Set();
     const merged = [];
-    [key, ...(gs.mixRealms||[]).map(x=>REALMS[x]?.id)].forEach(k=>{
+    [key, ...(gs.mixRealms||[])].forEach(k=>{
       const arr = TEMPLATES[k] || TEMPLATES.mortal;
       arr.forEach(t=>{ if(!seen.has(t)){ seen.add(t); merged.push(t); } });
     });
@@ -1103,7 +1103,11 @@ ${isMoneyStat(r.moneyName)?`- 【金錢尺度，極重要】「${r.moneyName}」
 - effects 的鍵必須是這些狀態之一：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。長期過勞、拼命應扣${hk}。
 - 所有選項與日常文字都「不要出現任何數字或屬性名」。
 - 若這個 major 是一次重大挫折，請在 major 加上 "setback":true（遵守上面的挫折節制）。
-- 每個重大事件最好有 1 個 gamble 或 risky 選項，但不必全部都是；也要有平穩的選項。
+- 【選項自由，不可套公式】4 個選項要依「這個場景」發想，方向彼此很不同（可以是求助、欺瞞、離開、結盟、創造新機會、什麼都不做、做出人意料的事）。gamble / risky / makesEnemy 只在行動本身真的符合時才標：可能 0 個，也可能 3 個，順序隨意。不要每次都「穩、賭、險、結仇」各一個。
+- 危險或得罪人的選項不代表壞事，往往有別處拿不到的回報。
+- 至少 1 個選項要用到角色的詞條或這一生累積的人事物（若有）。
+- 不寫任何性內容，也不描寫自殘或自殺。
+【這一生已經發生、必須記得的事】${(gs.facts||[]).slice(-12).join('；')||'尚無'}
 ${needsCareerChoice()?`- 【職業節點・強制】此世角色現年 ${gs.age} 歲，正是「${gs.age===18?'高中升大學選系':'大學畢業踏入職場'}」的人生關口。你「必須」把本次 major 設計成「選擇職業方向/科系/創業路徑」的重大事件。場景與選項都要圍繞職業抉擇展開（4 個選項各自代表不同的職業方向，例如科系、職業類型、創業等）。請勿生成與職業無關的事件。`:''}
 ${gs.career?`- 【當前職業】玩家已選定的職業方向：「${gs.career}」。後續所有章節中，日常與重大事件都應緊扣這個職業的發展軌跡：升遷/換工作/行業波動/瓶頸/人脈圈/專業危機等。不要再安排「選職業」事件。`:''}
 
@@ -1118,10 +1122,10 @@ ${gs.career?`- 【當前職業】玩家已選定的職業方向：「${gs.career
    "scene":"重大事件場景描述",
    "setback":false,
    "choices":[
-     {"text":"平穩的選項(不含數字)","effects":{"狀態名":數值},"outcome":"選後簡短結果(25字內)"},
-     {"text":"成敗未定的選項(如創業/打官司)","gamble":true,"key":"主導的隱藏數值名","outcome":"嘗試去做(中性，不要假定成功)"},
-     {"text":"冒險犯難的選項","risky":true,"danger":"mid","outcome":"放手一搏"},
-     {"text":"得罪危險人物的選項","makesEnemy":true,"enemyNote":"結了什麼仇","outcome":"..."}
+     {"text":"行動(不含數字)","effects":{"狀態名":數值},"outcome":"選後簡短結果(25字內)"},
+     {"text":"行動","outcome":"..."},
+     {"text":"行動","outcome":"..."},
+     {"text":"行動","outcome":"..."}
    ]
  }
 }`;
@@ -1175,7 +1179,7 @@ async function nextChapter(first, prevChoiceText){
   // 偶發：窺見一項當前隱藏數值（提高顯示機率）
   maybeRevealHidden();
   // 疾病死亡判定（健康過低可能病死）
-  if(rollIllnessDeath()){ await sleep(500); endLife(true,'illness'); return; }
+  if(rollIllnessDeath() && !cheatDeath()){ await sleep(500); endLife(true,'illness'); return; }
   // 小事件播完 → 顯示大事件
   const mj=data.major;
   if(typeof mj.age==='number'){ const dead2=await tickYears(gs.age, mj.age); if(dead2) return; gs.age=mj.age; }
@@ -1196,10 +1200,10 @@ async function tickYears(fromAge, toAge){
     const a = (fromAge||0)+i+1;
     const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
     const ratio = a/lifeCap;
-    let decay = 0.15 + Math.max(0, ratio-0.55)*7;   // 0.55倍壽命後明顯衰老
+    let decay = (0.15 + Math.max(0, ratio-0.55)*7) * (lv('healthy_body')?0.6:1);   // 0.55倍壽命後明顯衰老
     if(gs.stats[hk]!==undefined) gs.stats[hk]=clamp(gs.stats[hk]-decay,0,120);
     // 純意外（與行為無關的橫禍）
-    if(Math.random()<ACCIDENT_PER_YEAR){
+    if(Math.random()<ACCIDENT_PER_YEAR && !cheatDeath()){
       await accidentDeath();
       return true;
     }
@@ -1297,7 +1301,16 @@ async function showMajor(mj){
     } else if(c.makesEnemy){
       hint=`<div class="choice-hint hint-risk">⚠ 此舉恐結下危險的仇家</div>`;
     }
+    // 天眼通：看得到成功機率
+    if(lv('heaven_eye') && (c.risky||c.gamble)){
+      const key=(c.key&&gs.stats[c.key]!==undefined)?c.key:'運氣';
+      const pen={low:0.05,mid:0.12,high:0.22}[c.danger]||0;
+      const s=clamp(0.12+(gs.stats[key]??40)*0.0065+(gs.stats['運氣']??40)*0.003-pen,0.06,0.92);
+      hint+=`<div class="choice-hint hint-gate">🌀 天眼：成功約 ${Math.round(s*100)}%</div>`;
+    }
+    if(c.fate) hint+=`<div class="choice-hint hint-gate">🔮 前世記憶：這一步會「${TIER_LABEL[c.fate.tier]}」${c.fate.die?'，而且會死':''}</div>`;
     html+=`<button class="choice-btn ${(c.risky||c.makesEnemy)?'risky-tag':''}" onclick="pickMajor(${idx})"><div class="choice-letter">${letters[idx]}</div><div><div>${c.text}</div>${hint}</div></button>`;
+    if(usesLeft('transmigrator')>0 && !c.fate) html+=`<button class="mini-btn" onclick="foresee(${idx})">🔮 回想 ${letters[idx]} 的結果（剩 ${usesLeft('transmigrator')}）</button>`;
   });
   html+=`</div><div class="choices-label">或，自己決定</div><div class="choice-custom"><input id="custom-input" placeholder="輸入你想採取的行動…" onkeydown="if(event.key==='Enter')pickCustom()"><button onclick="pickCustom()">執行</button></div>`;
   cont.innerHTML=html;
@@ -1343,12 +1356,14 @@ async function pickCustom(){
   if(!gs.choosing) return;
   const inp=document.getElementById('custom-input'); const txt=(inp.value||'').trim();
   if(!txt){ showToast('請輸入你的行動'); return; }
+  if(/自殺|自盡|輕生|尋死|跳樓|上吊|割腕|自殘|燒炭|不想活/.test(txt)){ showToast('這個遊戲不演。如果你是認真的，打 1925 找人講', 6000); return; }
   gs.choosing=false;
   document.querySelectorAll('.choice-btn').forEach(b=>b.onclick=null);
   // 手輸：請 AI 裁定這個自由行動的後果
   const cont=document.getElementById('choices-container');
   cont.innerHTML=`<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 推演你的選擇…</div>`;
   const c = await judgeCustom(txt);
+  if(c.skip){ showToast('這個遊戲不寫。換一個行動吧', 4000); gs.choosing=true; await showMajor(gs.pendingMajor); return; }
   await resolveChoice(txt, c);
 }
 async function judgeCustom(actionText){
@@ -1357,13 +1372,17 @@ async function judgeCustom(actionText){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 此刻場景：${gs.pendingMajor.scene}
 玩家選擇自由行動：「${actionText}」
+已經發生、必須記得的事：${(gs.facts||[]).slice(-12).join('；')||'尚無'}
+玩家可以做任何事，世界可以長出新的人物、地點、機會（出國、開公司、報警都可以）。不要因為場景沒提到就敷衍或說做不到；缺條件就讓他往那個目標推進一步。
+用 "fact" 寫一句這次行動之後應該被記住的事（新認識的人、去了哪裡、開了什麼、得罪了誰）。
+若內容涉及性行為，或自殘、自殺，只輸出 {"skip":true}。
 判斷此行動屬於哪種：
 - 若是「成敗未定」的行動（創業、投資、打官司、表白、比試、賭一把…），設 "gamble":true 並用 "key" 指出主導成敗的隱藏數值名。成敗交給遊戲擲骰，你不要假定成功，outcome 只寫中性的「嘗試去做」。
 - 若是「危及生命/身體」的冒險，設 "risky":true 與 "danger"（low/mid/high）。
 - 若會得罪危險人物，設 "makesEnemy":true 與 "enemyNote"。
 - 若只是平常行動，直接給 effects 與 outcome 結果即可。
 普通人不可能因單一行動一步登天暴富。effects 鍵須為：${[...r.shown,...r.hidden].join('、')}。${hk}歸零代表死亡。
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":""}`;
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果或嘗試描述(40字內)","gamble":false,"key":"","risky":false,"danger":"low","makesEnemy":false,"enemyNote":"","fact":""}`;
   const d=parseJSON(await callAI(prompt, 1024));
   return d || {effects:{}, outcome:'你的選擇沒有激起太多波瀾。'};
 }
@@ -1384,9 +1403,38 @@ function rollTier(c){
   const winP  = succ;
   const failP = succ + (1-succ)*0.62;
   let tier = x<critP?'crit' : x<winP?'win' : x<failP?'fail' : 'disaster';
+  // 幸運體質 / 氣運之子：慘敗有機會只算失敗
+  if(tier==='disaster' && Math.random() < lv('lucky')*0.25 + lv('world_favor')*0.2) tier='fail';
   return {tier, key, succ};
 }
 // 結怨/威脅累加（被報復、暗殺的非自然死亡來源）
+function lv(id){ const x=(gs.traits||[]).find(t=>t.id===id); return x?(x.level||1):0; }
+function usesLeft(id){ return lv(id) - ((gs.used||{})[id]||0); }
+function spend(id){ gs.used=gs.used||{}; gs.used[id]=(gs.used[id]||0)+1; }
+// 大難不死：致命時擋下一次（每級一次）
+function cheatDeath(){
+  if(usesLeft('tough_fate')<=0) return false;
+  spend('tough_fate');
+  const hk=healthKeyOf(gs.realm); gs.stats[hk]=Math.max(gs.stats[hk]||0, 40);
+  addFlowLine(gs.age,'🛡️ 大難不死：這一劫你硬是撐了過來。',false);
+  gs.flow.push({age:gs.age,text:'🛡️ 大難不死，撐過一劫。'});
+  return true;
+}
+// 重生者：先看到這一步的結果（每級一次）
+function foresee(idx){
+  if(!gs.choosing||usesLeft('transmigrator')<=0) return;
+  const c=gs.pendingMajor.choices[idx];
+  if(!(c.risky||c.gamble)){ showToast('你記得：這一步沒什麼變數'); return; }
+  if(!c.fate){ spend('transmigrator'); c.fate=rollFate(c); autoSaveActive(); }
+  showMajor(gs.pendingMajor);
+}
+function rollFate(c){
+  const {tier}=rollTier(c);
+  let die=false;
+  if(c.risky&&tier==='disaster') die=Math.random()<({low:0.35,mid:0.55,high:0.78}[c.danger||'mid']||0.55);
+  return {tier,die};
+}
+function rememberFact(f){ if(typeof f==='string'&&f.trim()){ gs.facts=(gs.facts||[]).concat(f.trim().slice(0,60)).slice(-30); } }
 function addThreat(amount, note){
   gs.threat = clamp((gs.threat||0)+amount, 0, 100);
   if(note) gs.threatNote = note;
@@ -1397,6 +1445,7 @@ function rollRetaliation(){
   const luck = gs.stats['運氣'] ?? 40;
   let p = gs.threat*0.0035 * (1 - luck/250);   // 威脅100、運氣低時約 0.35%? 太低→放大
   p = clamp(gs.threat*0.004 - luck*0.0006, 0, 0.4);
+  if(lv('poison_immunity')) p*=0.3;   // 百毒不侵：仇家難以暗殺
   return Math.random()<p;
 }
 
@@ -1413,25 +1462,22 @@ async function resolveChoice(choiceText, c){
   }
 
   const staked = !!(c.risky || c.gamble);
+  if(c.makesEnemy){ addThreat({low:8,mid:16,high:26}[c.danger||'mid']||16, c.enemyNote||'你樹立了危險的敵人'); }
   let finalOutcome = c.outcome||'';
   let fatal=false, fatalCause='';
   let tier=null;   // 骰子等級（用於成就值累積）
 
   if(staked){
     // 1) 程式擲骰決定四級結果
-    const {tier: t} = rollTier(c); tier = t;
-    // 2) 冒險(risky)且慘敗 → 可能當場橫死（非自然死亡，由情境決定）
-    if(c.risky && tier==='disaster'){
-      const danger = c.danger||'mid';
-      const dieP = {low:0.35, mid:0.55, high:0.78}[danger];
-      if(Math.random()<dieP){ fatal=true; fatalCause='risk'; }
-    }
+    const fate = c.fate || rollFate(c); tier = fate.tier;
+    // 2) 冒險(risky)且慘敗 → 可能當場橫死（大難不死可擋）
+    if(fate.die && !cheatDeath()){ fatal=true; fatalCause='risk'; }
     // 3) 結怨選項累加威脅
-    if(c.makesEnemy){ addThreat({low:8,mid:16,high:26}[c.danger||'mid']||16, c.enemyNote||'你樹立了危險的敵人'); }
     // 4) 交給 Gemini 照「擲出的結果」生成劇情與數值
     const loadCont=document.getElementById('choices-container');
     loadCont.innerHTML=`<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運的骰子已落定…</div>`;
     const narr = await narrateTiered(choiceText, c, tier, fatal, fatalCause);
+    rememberFact(narr.fact);
     finalOutcome = `【${TIER_LABEL[tier]}】${narr.outcome||c.outcome||''}`;
     if(fatal){ gs.stats[hk]=0; } else { applyEffects(narr.effects||c.effects, false); }
   } else {
@@ -1439,7 +1485,7 @@ async function resolveChoice(choiceText, c){
   }
 
   // 與行為無關之外：本章報復橫死判定（高威脅時）
-  if(!fatal && rollRetaliation()){ fatal=true; fatalCause='retaliation'; gs.stats[hk]=0;
+  if(!fatal && rollRetaliation() && !cheatDeath()){ fatal=true; fatalCause='retaliation'; gs.stats[hk]=0;
     finalOutcome += `${finalOutcome?'　':''}${retaliationFlavor()}`; }
   // 人生成就值累積（依骰子等級）
   if(!fatal){
@@ -1447,6 +1493,7 @@ async function resolveChoice(choiceText, c){
     gs.lifeScore = clamp((gs.lifeScore||0) + td + (staked?0:1), 0, 100);
   }
 
+  rememberFact(c.fact);
   addFlowMajor(gs.age, scene, choiceText, finalOutcome);
   document.getElementById('scene-container').innerHTML='';
   document.getElementById('choices-container').innerHTML='';
@@ -1474,11 +1521,13 @@ async function narrateTiered(choiceText, c, tier, fatal, fatalCause){
 可見狀態：${shownStr}。隱藏狀態：${hiddenStr}。
 場景：${gs.pendingMajor.scene}
 玩家的選擇：「${choiceText}」
+${c.danger==='high'&&(tier==='crit'||tier==='win')?'這是高風險行動成功，回報要明顯大於一般選擇。':''}不寫任何性內容，也不描寫自殘或自殺。
 【骰子已判定結果等級】${tierDesc}${deathLine}
 請「嚴格依照上述判定的結果等級」生成這次選擇的後果，絕對不可以擅自把失敗寫成成功、或把慘敗寫成圓滿。
 給出符合該等級的數值變化（effects，鍵須為：${[...r.shown,...r.hidden].join('、')}；慘敗/失敗應有負面變化，成功則正面）。
 ${isMoneyStat(r.moneyName)?`若這是關於金錢/事業的抉擇，「${r.moneyName}」（以元計）的變化要「夠大且符合規模效應」：大成功＝賺進數百萬到數億（如創業大成 +5000000~+50000000、賣公司/上市 +數千萬到數億）；小成功＝數十萬到數百萬；失敗＝損失數十萬到數百萬；慘敗＝重大虧損、可能破產（-數百萬到-數千萬）。別給太小的金額。成功取得地位時聲望也明顯提升。`:''}
-只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(45字內，符合判定等級)"}`;
+只輸出JSON：{"effects":{"狀態名":數值},"outcome":"結果描述(45字內，符合判定等級)","fact":"之後應該記住的事(一句)"}`;
+
   const d=parseJSON(await callAI(prompt, 1024));
   return d || {effects:c.effects||{}, outcome:c.outcome||TIER_LABEL[tier]};
 }
@@ -1584,6 +1633,7 @@ function autoSaveActive(){
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
     lifeScore:gs.lifeScore,
+    facts:gs.facts, used:gs.used,
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1597,6 +1647,7 @@ function resumeLife(){
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     lifeScore:L.lifeScore||0,
+    facts:L.facts||[], used:L.used||{},
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   // 重建畫面
