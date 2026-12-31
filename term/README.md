@@ -1,7 +1,8 @@
-# 終端機測試版（離線假事件，不需要金鑰）
+# 終端機版（直接跑原本的 game.js）
 
-    node term/cli.js --skills reborn,lucky     # 自己玩
-    node term/cli.js --auto 50000              # 自動跑，比較各技能
+    node term/cli.js --traits transmigrator:5,lucky     # 自己玩
+    node term/cli.js --auto 500 --traits lucky:2        # 和不帶詞條比較
+    GEMINI_API_KEY=... node term/cli.js                 # 用真的 Gemini（需 Node 18+）
 
-技能：reborn lucky iron_will curious sociable
-限制：事件是寫死的 7 個，沒有接 Gemini；網頁版尚未套用這些規則。
+預設是假 AI：文字是固定的，只能測規則和數值，測不出劇情好壞。
+日常小事的小選項在終端機版略過。
