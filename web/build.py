@@ -12,7 +12,7 @@ game=game[:a]+'''async function callAI(prompt){
   const sample = await window.claude?.use?.('sample');
   if(!sample){ showToast('請用自己的 Claude 帳號打開這一頁', 5000); return null; }
   for(let i=0;i<3;i++){
-    try{ const s=(await sample(prompt, {cache:false})).text; if(s) return s; }
+    try{ const s=(await sample(prompt, {cache:false, modelTier:'quick'})).text; if(s) return s; }
     catch(e){
       if(e.code==='rate_limited'){ showToast('用量到上限了，等一下再試', 5000); return null; }
       if(e.code==='not_granted'){ showToast('沒有允許使用 AI，重新整理後按允許', 5000); return null; }
