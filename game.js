@@ -967,7 +967,7 @@ function getOutlineText(){
   const lifeNo = currentLifeNo();
   const o = save.outlines[lifeNo];
   if(!o) return '';
-  let s = `\n【本世人生大綱（已生成，請嚴格遵守關鍵事件節點的年齡和主題；可豐富細節但不要偏離）】`;
+  let s = `\n【本世人生大綱（只是目前的命運走向；與玩家已做的事衝突時，一律以已發生的事為準，死掉或毀掉的人事物不可再出現）】`;
   o.phases.forEach((p,i)=>{
     s += `\n  階段 ${i+1}（${p.ageRange}）：${p.theme}`;
     if(Array.isArray(p.keyEvents)){
@@ -975,6 +975,25 @@ function getOutlineText(){
     }
   });
   return s;
+}
+// 大事件後，依玩家的選擇改寫「之後」的命運；過去的階段不動
+async function reviseOutline(choice, outcome){
+  const me=gs, lifeNo=currentLifeNo(), o=save.outlines[lifeNo];
+  if(!o) return;
+  const prompt=`你是輪迴模擬器的「人生大綱設計師」。玩家剛做了一件事，請依它的後果改寫他「${me.age}歲之後」的人生大綱。
+【原大綱】${JSON.stringify(o.phases)}
+【他剛做的事】${choice}
+【結果】${outcome}
+【已發生、必須遵守】${(me.facts||[]).slice(-20).join('；')||'無'}
+規則：後果要明顯改變走向（新的敵人、盟友、地點、目標）；已死亡或毀滅的人事物不可再出現；不要把他拉回原本的劇本；事情很小就只微調。用繁體中文。
+只輸出 JSON：{"phases":[{"ageRange":"${me.age}~...","theme":"...","keyEvents":[{"age":${me.age+1},"name":"...","type":"choice"}]}]}，1~3 個階段，每個 2~4 個事件。`;
+  try{
+    const data=parseJSON(await callAI(prompt, 2048));
+    if(me!==gs || !data || !Array.isArray(data.phases) || !data.phases.length) return;
+    const past=o.phases.filter(p=>{ const m=String(p.ageRange).match(/(\d+)\D+(\d+)/); return m && +m[2]<=me.age; }).slice(-2);
+    save.outlines[lifeNo]={...o, phases:past.concat(data.phases)};
+    persist();
+  }catch(e){ console.warn('[大綱] 改寫失敗', e); }
 }
 // 取得當前 NPC 表文字（給 AI 提示詞用）
 function getNpcText(){
@@ -1660,7 +1679,10 @@ async function resolveChoice(choiceText, c){
   autoSaveActive();
   if(fatal){ await sleep(800); endLife(true, fatalCause==='retaliation'?'retaliation':'risk'); return; }
   if(checkDeath()) return;
-  await sleep(900);
+  const me=gs;
+  document.getElementById('choices-container').innerHTML='<div class="loading-scene"><div class="loading-dots"><span></span><span></span><span></span></div> 命運正在改寫…</div>';
+  await reviseOutline(choiceText, finalOutcome);
+  if(me!==gs || !gs.alive) return;
   nextChapter(false, `${choiceText}（結果：${finalOutcome}）`);
 }
 // 叫 Gemini 照「程式擲出的結果等級」生成劇情，不准它自己改成功/失敗
