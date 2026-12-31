@@ -12,7 +12,7 @@ game=game[:a]+'''async function callAI(prompt){
   const sample = await window.claude?.use?.('sample');
   if(!sample){ showToast('請用自己的 Claude 帳號打開這一頁', 5000); return null; }
   for(let i=0;i<3;i++){
-    try{ const s=(await sample(prompt, {cache:false, modelTier:'quick'})).text; if(s) return s; }
+    try{ const s=(await sample(prompt, {cache:false, modelTier:window.__tier||'quick'})).text; if(s) return s; }
     catch(e){
       if(e.code==='rate_limited'){ showToast('用量到上限了，等一下再試', 5000); return null; }
       if(e.code==='not_granted'){ showToast('沒有允許使用 AI，重新整理後按允許', 5000); return null; }
@@ -31,6 +31,6 @@ game+="\nfunction getKeys(){ return ['claude']; }  // 網頁版不用金鑰\n"
 html=re.sub(r'<button class="back-btn" onclick="showKeyModal\(\)"[^\n]*\n','',html)
 html=html.replace('<link rel="stylesheet" href="style.css">','<style>\n'+css+'\n</style>')
 html=html.replace('<title>','<meta name="claude:search" content="人生轉生模擬文字遊戲。可自己輸入任何行動，詞條有實際效果。由 Claude 即時生成劇情。">\n<title>')
-html=html.replace('<script src="game.js"></script>',shim+'\n<script>\n'+game+'\n</script>')
+html=html.replace('<script src="game.js"></script>',shim+'\n<script>\n'+game+'\n</script>\n<script>\n'+(root/'web'/'console.js').read_text(encoding='utf-8')+'</script>')
 assert 'key=' not in game[:0]
 pathlib.Path(sys.argv[1]).write_text(html,encoding='utf-8')
