@@ -190,6 +190,7 @@ function cultivationWord(n){
 }
 // 取得當前境界的壽元上限
 function cultivationLifespan(){
+  if(gs&&gs.lifeCap) return gs.lifeCap;   // 控制台指定的壽命上限
   if(!gs || gs.realm.name!=='修仙境界') return gs?gs.realm.lifespan:78;
   const n = Math.max(0, Math.min(CULTIVATION_MAX, Math.floor(gs.stats['境界']||0)));
   if(n===0) return CULTIVATION_TIERS[0].lifespan;
@@ -209,6 +210,7 @@ function lifeScoreLabel(s){
   return '人生贏家';
 }
 function cultivationLifespan(){
+  if(gs&&gs.lifeCap) return gs.lifeCap;   // 控制台指定的壽命上限
   if(!gs || gs.realm.name!=='修仙境界') return gs?gs.realm.lifespan:78;
   const n = Math.max(0, Math.min(CULTIVATION_MAX, Math.floor(gs.stats['境界']||0)));
   if(n===0) return CULTIVATION_TIERS[0].lifespan;
@@ -1302,7 +1304,7 @@ async function tickYears(fromAge, toAge){
     gs.years++;
     // 自然衰減：壯年後逐年加速
     const a = (fromAge||0)+i+1;
-    const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
+    const lifeCap = gs.lifeCap || (r.name==='修仙境界' ? cultivationLifespan() : r.lifespan);
     const ratio = a/lifeCap;
     let decay = (0.15 + Math.max(0, ratio-0.55)*7) * (lv('healthy_body')?0.6:1);   // 0.55倍壽命後明顯衰老
     if(transcended()) continue;
@@ -1444,10 +1446,10 @@ function clampShownCaps(){
 }
 function checkDeath(){
   const hk=healthKeyOf(gs.realm);
-  if(gs.stats[hk]!==undefined && gs.stats[hk]<=0){ endLife(true,'illness'); return true; }
+  if(!transcended() && gs.stats[hk]!==undefined && gs.stats[hk]<=0){ endLife(true,'illness'); return true; }
   // 修仙世界壽元依境界動態（凡人/煉氣 120、築基 150、金丹 300…大乘 5000）
-  const lifeCap = gs.realm.name==='修仙境界' ? cultivationLifespan() : gs.realm.lifespan;
-  if(gs.age>=lifeCap){ endLife(false,'old'); return true; }
+  const lifeCap = gs.lifeCap || (gs.realm.name==='修仙境界' ? cultivationLifespan() : gs.realm.lifespan);
+  if(!gs.undying && gs.age>=lifeCap){ endLife(false,'old'); return true; }
   return false;
 }
 
@@ -1559,7 +1561,7 @@ function rollTier(c){
 }
 // 結怨/威脅累加（被報復、暗殺的非自然死亡來源）
 // 元嬰以上不再老死、病死、出意外（仍可能死於冒險或仇殺）
-function transcended(){ return gs.realm.name==='修仙境界' && (gs.stats['境界']||0)>=13; }
+function transcended(){ return gs.undying || (gs.lifeCap||0)>gs.age || gs.realm.name==='修仙境界' && (gs.stats['境界']||0)>=13; }
 function lv(id){ const x=(gs.traits||[]).find(t=>t.id===id); return x?(x.level||1):0; }
 function usesLeft(id){ return lv(id) - ((gs.used||{})[id]||0); }
 function spend(id){ gs.used=gs.used||{}; gs.used[id]=(gs.used[id]||0)+1; }
@@ -1623,7 +1625,7 @@ async function resolveChoice(choiceText, c){
     // 1) 程式擲骰決定四級結果
     const fate = c.fate || rollFate(c); tier = fate.tier;
     // 2) 冒險(risky)且慘敗 → 可能當場橫死（大難不死可擋）
-    if(fate.die && !cheatDeath()){ fatal=true; fatalCause='risk'; }
+    if(fate.die && !gs.undying && !cheatDeath()){ fatal=true; fatalCause='risk'; }
     // 3) 結怨選項累加威脅
     // 4) 交給 Gemini 照「擲出的結果」生成劇情與數值
     const loadCont=document.getElementById('choices-container');
@@ -1637,7 +1639,7 @@ async function resolveChoice(choiceText, c){
   }
 
   // 與行為無關之外：本章報復橫死判定（高威脅時）
-  if(!fatal && rollRetaliation() && !cheatDeath()){ fatal=true; fatalCause='retaliation'; gs.stats[hk]=0;
+  if(!fatal && !gs.undying && rollRetaliation() && !cheatDeath()){ fatal=true; fatalCause='retaliation'; gs.stats[hk]=0;
     finalOutcome += `${finalOutcome?'　':''}${retaliationFlavor()}`; }
   // 人生成就值累積（依骰子等級）
   if(!fatal){
@@ -1708,7 +1710,7 @@ async function endLife(earlyDeath, cause){
   const r=gs.realm;
   const moneyKey=r.moneyName; const wealth=gs.stats[moneyKey]||0;
   const ach = wealthAchievement(wealth, r);   // 財富成就 0~320（百萬≈120、千萬≈180、億≈240、十億≈300）
-  const lifeCap = r.name==='修仙境界' ? cultivationLifespan() : r.lifespan;
+  const lifeCap = gs.lifeCap || (r.name==='修仙境界' ? cultivationLifespan() : r.lifespan);
   const ageRatio = clamp(gs.age/lifeCap, 0, 1);
   // 人生成就值（隱藏 0~100，結局才顯示）
   const ls = Math.round(gs.lifeScore||0);
@@ -1793,7 +1795,7 @@ function autoSaveActive(){
     threat:gs.threat, threatNote:gs.threatNote, years:gs.years,
     career:gs.career, careerChosenAt:gs.careerChosenAt,
     lifeScore:gs.lifeScore,
-    facts:gs.facts, used:gs.used, cultP:gs.cultP, persona:gs.persona, personaKey:gs.persona?gs.personaKey:'',
+    facts:gs.facts, used:gs.used, cultP:gs.cultP, lifeCap:gs.lifeCap, undying:gs.undying, persona:gs.persona, personaKey:gs.persona?gs.personaKey:'',
     mixRealms:gs.mixRealms, mixRandom:gs.mixRandom,
   };
   persist();
@@ -1807,7 +1809,7 @@ function resumeLife(){
     bigEvents:L.bigEvents||0, setbacks:L.setbacks||0, threat:L.threat||0, threatNote:L.threatNote||'', years:L.years||0,
     career:L.career||null, careerChosenAt:L.careerChosenAt||null,
     lifeScore:L.lifeScore||0,
-    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0, persona:L.persona||'', personaKey:L.personaKey||'',
+    facts:L.facts||[], used:L.used||{}, cultP:L.cultP||0, lifeCap:L.lifeCap||0, undying:!!L.undying, persona:L.persona||'', personaKey:L.personaKey||'',
     mixRealms:L.mixRealms||[], mixRandom:L.mixRandom||false, aLifeEarned:0 };
   enterGameScreen();
   renderCurrentTraits();

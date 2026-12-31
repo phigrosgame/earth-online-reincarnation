@@ -42,8 +42,11 @@ showCodeModal = function () {
       const row = el('label', k + ' '); row.style.cssText = 'display:inline-block;margin:3px;font-size:13px';
       const i = el('input', null, row); i.type = 'number'; i.value = Math.round(gs.stats[k]); i.style.width = '90px'; inputs[k] = i;
     });
+    el('div', '壽命上限（歲，留空＝照境界；「壽元」那格是健康，最高 120）', box).style.fontSize = '13px';
+    const cap = el('input'); cap.type = 'number'; cap.value = gs.lifeCap || ''; cap.style.width = '140px';
     el('div');
-    btn('套用數值', () => { for (const k in inputs) { const v = Number(inputs[k].value); if (inputs[k].value !== '' && Number.isFinite(v)) gs.stats[k] = v; } done('數值已套用'); });
+    btn('套用數值', () => { for (const k in inputs) { let v = Number(inputs[k].value); if (inputs[k].value === '' || !Number.isFinite(v)) continue; if ((k === '壽元' || k === '健康') && v > 120) { if (!cap.value) cap.value = v; v = 120; } gs.stats[k] = v; } gs.lifeCap = Number(cap.value) > 0 ? Number(cap.value) : 0; autoSaveActive(); done(gs.lifeCap ? `數值已套用，壽命上限 ${gs.lifeCap} 歲` : '數值已套用'); });
+    btn(gs.undying ? '✓ 不死：開' : '不死：關', () => { gs.undying = !gs.undying; autoSaveActive(); done(gs.undying ? '不死已開啟' : '不死已關閉'); });
     btn('清除仇家', () => { gs.threat = 0; gs.threatNote = ''; done('仇家清掉了'); });
   }
 
